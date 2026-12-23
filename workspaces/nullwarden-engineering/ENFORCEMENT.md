@@ -1,126 +1,149 @@
-# ICM state and integration enforcement
+# ICM state, provenance and integration enforcement
 
 **Status:** Normative engineering workflow control.  
-**Implementation:** `scripts/ci/icm_run.py` and `scripts/ci/check_pr_review.py`.  
-**Integration workflow:** `.github/workflows/icm-integration.yml`.
+**State-machine implementation:** \`scripts/ci/icm_run.py\`.  
+**Trusted PR review validation:** \`scripts/ci/check_pr_review.py\`.  
+**Trusted event provenance:** \`scripts/ci/create_stage_attestation.py\` and \`scripts/ci/check_stage_attestations.py\`.  
+**Trusted integration workflow:** \`.github/workflows/icm-integration.yml\`.  
+**Untrusted candidate checks:** \`.github/workflows/icm-candidate-ci.yml\`.
 
-## 1. Enforcement boundary
+## 1. Trust boundary
 
-Every engineering pull request targeting `main` must carry exactly one machine-readable run manifest:
+A pull request must not control the workflow, validator, tests or policy that decide whether that same pull request satisfies integration requirements.
 
-`workspaces/nullwarden-engineering/runs/<run-id>/run.json`.
+The trusted integration workflow uses \`pull_request_target\` and is loaded from the protected base branch. It checks out the trusted base revision into \`trusted/\`, checks out the pull-request revision into \`candidate/\` as data, and executes only trusted scripts from \`trusted/\`. It does not execute PR-controlled scripts, tests, build commands, package managers or dependencies.
 
-Initialize it before Stage 01:
+The separate \`ICM candidate CI\` workflow uses the ordinary \`pull_request\` event. It may execute PR-controlled tests and builds, but has read-only repository permissions, no secrets, and is not an authoritative integration gate. Do not make this workflow the source of required ICM enforcement checks.
 
-```sh
-python3 scripts/ci/icm_run.py init \
-  --run-id <lowercase-run-slug> \
-  --actor-login <github-login> \
-  --security-relevant yes
-```
+The trusted gate checks the live pull-request metadata on every run. It rejects non-\`main\` targets, a changed base SHA, stale candidate checkout, missing evidence and invalid lifecycle state.
 
-The manifest is the transition ledger. Do not hand-edit it. Complete transitions only through `icm_run.py complete`. CI replays the event history and checks each stage artifact, its SHA-256 digest, its preceding handoffs, the candidate commit ancestry and the final candidate-to-PR-head diff.
+**Bootstrap limitation:** PR #1 introduces these workflows and validators, so the trusted workflows do not exist on \`main\` until PR #1 is integrated. A workflow added by PR #1 cannot make itself a trusted base-branch control for PR #1. The first integration is therefore a manually controlled bootstrap decision: obtain a genuinely independent review, verify the exact candidate and its tests, and configure the \`main\` ruleset before accepting subsequent PRs. Do not execute PR-controlled validators in a privileged bootstrap workflow. After this initial installation, subsequent PRs are evaluated by the trusted base-branch workflow.
 
 ## 2. State machine
 
 Normal progression:
 
-`01-select → 02-research → 03-investigate → 04-plan → 05-implement → 06-audit → 07-remediate → 08-verify → 09-deliver`
+\`01-select → 02-research → 03-investigate → 04-plan → 05-implement → 06-audit → 07-remediate → 08-verify → 09-deliver\`
 
 Controlled remediation loops:
 
-- Stage 07 with `implementation_changed: true` requires a new candidate SHA and returns to Stage 06.
-- Stage 07 with `implementation_changed: false` preserves the candidate SHA and proceeds to Stage 08.
-- Stage 08 with `result: fail` returns to Stage 07.
-- Stage 08 with `result: pass` proceeds to Stage 09.
-- Stage 09 marks the run `ready_for_integration`; it does not approve or merge a pull request.
+- Stage 07 with \`implementation_changed: true\` requires a new candidate SHA and returns to Stage 06.
+- Stage 07 with \`implementation_changed: false\` preserves the candidate SHA and proceeds to Stage 08.
+- Stage 08 with \`result: fail\` returns to Stage 07.
+- Stage 08 with \`result: pass\` proceeds to Stage 09.
+- Stage 09 marks the run \`ready_for_integration\`; it does not approve or merge a pull request.
 
-The validator rejects skipped or out-of-order stages, missing/invalid reports, changed report hashes, incomplete handoffs, self-audit, unapproved candidate drift, remediation that skips re-audit and incomplete final runs.
+The validator rejects skipped or out-of-order stages, missing/invalid reports, changed report hashes, incomplete handoffs, self-audit, unapproved candidate drift, remediation that skips re-audit and incomplete final runs. The nine-stage lifecycle remains unchanged.
 
-## 3. Stage completion
+## 3. Initialize and complete a run
 
-For every stage, create a report in its existing output directory with the run ID as the filename prefix. Use the stage template and include the required headings and run ID.
+Every engineering pull request targeting \`main\` must carry exactly one machine-readable run manifest:
 
-Example:
+\`workspaces/nullwarden-engineering/runs/<run-id>/run.json\`.
 
-```sh
-python3 scripts/ci/icm_run.py complete \
-  --manifest workspaces/nullwarden-engineering/runs/<run-id>/run.json \
-  --stage 01-select \
-  --artifact workspaces/nullwarden-engineering/stages/01-select/output/<run-id>-brief.md \
-  --actor-login <github-login>
-```
+Initialize before Stage 01:
 
-Each successful transition records the artifact path, SHA-256, actor declaration, time, stage-specific evidence and the full preceding handoff list. Commit the report and updated manifest together, or commit the report first and then commit only the manifest update. Every manifest commit after genesis must append exactly one event; prior events and immutable run metadata cannot be rewritten. A manifest commit may contain only the manifest and that transition's report. CI confirms that the report is present with the recorded digest in that manifest commit's tree. A later edit to a recorded report makes validation fail.
+\`\`\`sh
+python3 scripts/ci/icm_run.py init \\
+  --run-id <lowercase-run-slug> \\
+  --actor-login <declared-executor-login> \\
+  --security-relevant yes
+\`\`\`
+
+New runs set \`provenance_required: true\`. Do not hand-edit the manifest. Complete transitions only through \`icm_run.py complete\`. The \`actor_login\` and \`executor_kind\` fields are declared executor attribution; they are not authenticated actor identity.
+
+For every stage:
+
+1. Create the stage report under its existing output directory.
+2. Commit the report to the PR branch.
+3. In GitHub Actions, manually run **ICM stage attestation** using the \`main\` branch. Supply the PR number, ICM run ID, next event sequence, stage, committed artifact path and candidate SHA for Stages 05–09.
+4. Confirm the attestation workflow completes successfully. Record its workflow run ID.
+5. Complete the stage locally, supplying the attestation run ID:
+
+\`\`\`sh
+python3 scripts/ci/icm_run.py complete \\
+  --manifest workspaces/nullwarden-engineering/runs/<run-id>/run.json \\
+  --stage 01-select \\
+  --artifact workspaces/nullwarden-engineering/stages/01-select/output/<run-id>-brief.md \\
+  --actor-login <declared-executor-login> \\
+  --executor-kind agent \\
+  --attestation-run-id <github-actions-run-id>
+\`\`\`
+
+The trusted workflow authenticates the actual GitHub Actions event actor using \`GITHUB_ACTOR\` and \`GITHUB_ACTOR_ID\`, confirms the account is a human GitHub User with write/maintain/admin permission, and records its stable account ID, login, permission, workflow reference, event, run ID and attempt. The attestation is stored as a GitHub Actions artifact for 90 days. Expired or unavailable artifacts block integration; do not replace missing evidence with a manually written actor claim.
+
+Commit the updated manifest after completing the transition. Every manifest commit after genesis must append exactly one event; prior events and immutable run metadata cannot be rewritten. The report must already exist with the recorded digest in the manifest transition's tree. A later edit to a recorded report makes validation fail.
 
 ## 4. Candidate revision protocol
 
-1. Complete Stages 01–04 and commit their reports and manifest.
+1. Complete Stages 01–04 and their attestation artifacts.
 2. Implement the approved change and commit it. This is the Stage 05 candidate SHA.
-3. Write the Stage 05 implementation report in a later commit, explicitly naming that candidate SHA, then complete Stage 05 with `--candidate-sha <sha>`.
-4. Stage 06 audits that exact candidate. Its reviewer must differ from every implementation author/committer in the base-to-candidate history. Commits that contain only the current run's manifest or run-prefixed Stage output reports are treated as evidence commits, not implementation contributions; a commit mixing evidence with other changes remains an implementation contribution.
-5. If Stage 07 changes source or tests, commit the fix and complete Stage 07 with `--implementation-changed yes --candidate-sha <new-sha>`. The next transition is Stage 06; the new candidate must be audited again.
-6. If Stage 07 makes no implementation change, use `--implementation-changed no`; the candidate remains unchanged.
-7. Stage 08 must verify the latest audited candidate and record `--result pass` or `--result fail`. Failure routes back to Stage 07.
+3. Write and commit the Stage 05 implementation report, attest it, then complete Stage 05 with \`--candidate-sha <sha>\`.
+4. Stage 06 audits that exact candidate. The reviewer must not be the PR author or an implementation contributor. The authenticated Stage 06 actor must match \`reviewer_login\` and have write-level repository permission.
+5. If Stage 07 changes source or tests, commit the fix, attest it, and complete Stage 07 with \`--implementation-changed yes --candidate-sha <new-sha>\`. The next transition is Stage 06; the new candidate must be audited again.
+6. If Stage 07 makes no implementation change, use \`--implementation-changed no\`; the candidate remains unchanged.
+7. Stage 08 must verify the latest audited candidate and record \`--result pass\` or \`--result fail\`. Failure routes back to Stage 07.
 8. Stage 09 must reference the passing candidate and all audit/verification handoffs.
 
-After the Stage 05 candidate commit, only the current run's referenced stage output reports and its manifest may change. Any other changed path makes the candidate stale and requires a new implementation/audit/verification cycle. The validator binds all candidate-bearing reports to the exact candidate SHA.
+After the Stage 05 candidate commit, only the current run's referenced stage output reports and its manifest may change. Any other changed path makes the candidate stale and requires a new implementation/audit/verification cycle.
 
-## 5. Integration checks
+## 5. Trusted integration checks
 
-The `.github/workflows/icm-integration.yml` workflow runs on PR creation/update and review submission/edit/dismissal. Required checks are:
+The protected-base workflow runs on:
 
-| Check name | Purpose |
+- \`pull_request_target\`: \`opened\`, \`edited\`, \`synchronize\`, \`reopened\`, \`ready_for_review\`.
+- \`pull_request_review\`: \`submitted\`, \`edited\`, \`dismissed\`.
+
+The \`edited\` event is intentional: edits to title/body/base metadata cause a fresh evaluation. Review submissions, edits and dismissals also trigger reevaluation.
+
+| Required status check | Purpose |
 |---|---|
-| `ICM / State and evidence` | Replays the nine-stage state machine, verifies all report hashes and handoffs, and checks exact candidate revision/no later source changes |
-| `ICM / Independent human review` | Requires the Stage 06 auditor to submit an actual GitHub `APPROVED` review on the exact current PR head; reviewer must be a human GitHub user, not the PR author or any contributor to implementation commits through the final candidate, and must have write/maintain/admin permission. The Stage 05/07 actor must match the GitHub identity on the final candidate commit. |
-| `ICM / Relevant implementation CI` | Runs `cargo fmt`, `cargo check`, `cargo test` and `cargo clippy` when Rust product files change; requires a pinned Rust toolchain |
+| \`ICM trusted / State and evidence\` | Executes the trusted base validator against the PR evidence tree; checks all nine transitions, report hashes, handoffs and exact candidate/base revision. |
+| \`ICM trusted / Independent human review\` | Requires the Stage 06 auditor's actual \`APPROVED\` review on the exact current PR head; rejects the PR author, implementation contributors, bots, stale approvals, unresolved changes-requested reviews and insufficient permissions. |
+| \`ICM trusted / Authenticated stage provenance\` | Verifies each event's trusted workflow run and immutable attestation artifact, including authenticated actor account ID, run identity, report digest, candidate and PR binding. |
+
+\`ICM candidate / Untrusted CI\` runs candidate tests, documentation checks and applicable Rust gates under the ordinary \`pull_request\` event. It is not a substitute for the trusted checks and must not be treated as a trust anchor.
 
 The existing Documentation integrity workflow remains an additional structure/link check. It is not semantic engineering evidence.
 
-## 6. Local validation
+## 6. Executor, authenticated actor and Git attribution
+
+These are three different concepts:
+
+| Identity | Meaning | Source |
+|---|---|---|
+| Executor | Human, agent or automation that performed the work | Declared in the stage event as \`actor_login\` and \`executor_kind\` |
+| Authenticated actor | GitHub account that authenticated the stage transition | Trusted \`workflow_dispatch\` event context and its workflow run metadata |
+| Git author/committer | Account associated by GitHub with commit author/committer metadata | GitHub commit API |
+
+Git author/committer metadata is supplemental attribution only. It is not proof of who authenticated, approved or performed a stage. The trusted attestation is bound to the exact run, sequence, stage, report path and SHA-256 digest, candidate SHA, immutable PR base, PR head ancestry and GitHub Actions workflow run identity.
+
+The GitHub API can establish a distinct human-type account, stable account ID and repository permission. It cannot establish that two different GitHub accounts are controlled by two different people. The requirement for a genuinely independent human reviewer therefore remains a governance check: linked or self-controlled alternate accounts must not be treated as independent approval. The automated reviewer gate must not be represented as proof of real-world individual identity.
+
+## 7. Branch protection is mandatory
+
+GitHub Actions can report failure; it cannot prevent direct updates to an unprotected branch. The repository owner must configure a \`main\` ruleset/protection rule and require:
+
+- pull requests before merge;
+- at least one approving review from an eligible reviewer with write permission;
+- dismissal of stale approvals when new commits are pushed;
+- approval of the most recent reviewable push;
+- up-to-date branches before merge;
+- \`ICM trusted / State and evidence\`, \`ICM trusted / Independent human review\`, and \`ICM trusted / Authenticated stage provenance\`;
+- force-push and branch-deletion blocks;
+- administrators included and no bypass actors.
+
+The repository ruleset is an external owner action and remains pending until configured and verified.
+
+## 8. Local validation
 
 Validate an in-progress run:
 
-```sh
-python3 scripts/ci/icm_run.py validate \
+\`\`\`sh
+python3 scripts/ci/icm_run.py validate \\
   --manifest workspaces/nullwarden-engineering/runs/<run-id>/run.json
-```
+\`\`\`
 
-Final integration validation:
+Final integration validation is performed by the trusted base workflow using the live PR base and head SHA. A local validation is not integration approval. If \`main\` advances, start a new run from the updated main revision rather than silently changing an immutable base SHA.
 
-```sh
-python3 scripts/ci/icm_run.py validate \
-  --manifest workspaces/nullwarden-engineering/runs/<run-id>/run.json \
-  --integration \
-  --head-sha <pull-request-head-sha>
-```
-
-Integration validation requires all nine stages, passing Stage 08, the latest Stage 06 audit covering the final candidate, no unapproved changes after that candidate, and an exact match between the manifest base SHA and the current PR base SHA. If main advances, start a new run from the updated main revision rather than silently changing an existing run's immutable base.
-
-## 7. GitHub branch protection is mandatory
-
-GitHub Actions can report failure; it cannot stop a direct push to an unprotected branch. The repository owner must configure protection for `main` and require all three checks above before this becomes a hard integration barrier.
-
-Configure a `main` branch ruleset/protection rule to:
-
-- require a pull request before merging;
-- require at least one approving review from a user with write permission;
-- dismiss stale approvals when new commits are pushed;
-- require approval of the most recent reviewable push;
-- require branches to be up to date before merging;
-- require `ICM / State and evidence`, `ICM / Independent human review` and `ICM / Relevant implementation CI`;
-- block force pushes and branch deletion;
-- include administrators and disallow bypasses.
-
-Do not use the implementation author as a review substitute. A reviewer must be a separate GitHub human account with write permission. If no eligible independent reviewer exists, integration remains blocked.
-
-## 8. Trust boundaries
-
-- Local `--actor-login` is a declaration. At PR integration, the reviewer gate binds the genesis `created_by` and each appended event's `actor_login` to the GitHub author/committer identity on the corresponding manifest commit. Stage 05/07 actors must also match the GitHub identity on their candidate code commit.
-- GitHub review is checked against the exact current PR head. Approval of an earlier commit is stale.
-- The PR base SHA must equal the run's immutable base SHA. A run cannot be transplanted onto a different base revision.
-- Branch protection is the server-side barrier. Without it, users with direct push rights can bypass PR checks.
-- Hashes prove report bytes have not changed since they were recorded; append-only Git history prevents a later manifest commit from rewriting previously recorded events. GitHub commit identity checks bind declared stage actors to transition commits. None of these checks proves report claims are true.
-- The workflow cannot prove an agent's hidden reasoning or prevent dishonest reporting. It rejects missing/inconsistent evidence and requires a separate human reviewer before integration.
-- Rust CI is conditional until Rust product packages exist. Phase 01 must add the additional dependency, licence, secret, SAST and supply-chain checks specified by its plan; later phases add fuzz and platform tests.
+Rust CI remains conditional until Rust product packages exist. Phase 01 must add dependency, licence, secret, SAST and supply-chain checks required by its plan; later phases add fuzz and platform tests.

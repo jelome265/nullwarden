@@ -82,7 +82,6 @@ def implementation_commits_only(
     )
     if not isinstance(candidate_event, dict):
         raise RuntimeError("manifest has no implementation event for its final candidate")
-    declared_actor = str(candidate_event.get("actor_login", "")).lower()
     contributors: list[dict[str, Any]] = []
 
     for index, commit in enumerate(commits[:candidate_index + 1], start=1):
@@ -127,71 +126,6 @@ def implementation_commits_only(
     if not contributors:
         raise RuntimeError("candidate contains no inspectable implementation commits")
     return contributors
-
-
-def validate_stage_actor_commits(
-    commits: list[dict[str, Any]], manifest: dict[str, Any], root: Path,
-) -> list[str]:
-    """Bind every manifest transition actor to the GitHub identity on its append commit."""
-    errors: list[str] = []
-    run_id = manifest.get("run_id")
-    base_sha = manifest.get("base_sha")
-    if not isinstance(run_id, str) or not isinstance(base_sha, str):
-        return ["manifest run identity/base revision is missing"]
-    relative = f"workspaces/nullwarden-engineering/runs/{run_id}/run.json"
-    commit_by_sha = {
-        str(commit.get("sha")): commit for commit in commits
-        if isinstance(commit.get("sha"), str)
-    }
-    history = subprocess.run(
-        ["git", "log", "--reverse", "--format=%H", f"{base_sha}..HEAD", "--", relative],
-        cwd=root, check=False, capture_output=True, text=True,
-    )
-    if history.returncode != 0 or not history.stdout.strip():
-        return ["cannot identify committed ICM manifest transition history"]
-    previous_events: list[dict[str, Any]] = []
-
-    for index, commit_sha in enumerate(history.stdout.splitlines(), start=1):
-        commit = commit_by_sha.get(commit_sha)
-        if not isinstance(commit, dict):
-            errors.append(f"manifest transition commit {commit_sha} is absent from the PR commit API")
-            continue
-        try:
-            raw = subprocess.run(
-                ["git", "show", f"{commit_sha}:{relative}"],
-                cwd=root, check=True, capture_output=True, text=True,
-            ).stdout
-            state = json.loads(raw)
-        except (subprocess.SubprocessError, json.JSONDecodeError) as exc:
-            errors.append(f"cannot inspect manifest transition commit {commit_sha}: {exc}")
-            continue
-        if not isinstance(state, dict) or not isinstance(state.get("events"), list):
-            errors.append(f"manifest transition commit {commit_sha} is malformed")
-            continue
-        if index == 1:
-            if state["events"]:
-                errors.append("ICM manifest genesis must not contain completed stage events")
-            expected_actor = state.get("created_by")
-        else:
-            current_events = state["events"]
-            if len(current_events) != len(previous_events) + 1 or current_events[:-1] != previous_events:
-                errors.append(f"manifest commit {commit_sha} does not append exactly one immutable event")
-                previous_events = current_events
-                continue
-            event = current_events[-1]
-            expected_actor = event.get("actor_login") if isinstance(event, dict) else None
-        identities = {
-            str(identity.get("login", "")).lower()
-            for key in ("author", "committer")
-            if isinstance((identity := commit.get(key)), dict)
-        }
-        if not isinstance(expected_actor, str) or expected_actor.lower() not in identities:
-            errors.append(
-                f"manifest transition commit {commit_sha} identity does not match its declared actor"
-            )
-        previous_events = state["events"]
-
-    return errors
 
 
 def evaluate_review(

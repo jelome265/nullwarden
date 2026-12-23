@@ -46,7 +46,7 @@ Every bounded engineering run MUST use the executable ICM state machine describe
 - Complete stages only through `scripts/ci/icm_run.py complete`; never hand-edit the manifest or skip a transition.
 - Each stage report must be committed with its updated manifest. The validator checks the required artifact path, required headings, SHA-256 digest and complete preceding-stage handoffs.
 - Stage 05 records the source candidate commit. Stage 06, Stage 08 and Stage 09 must bind to the exact candidate. Code-changing remediation invalidates the prior audit and requires a new Stage 06.
-- A PR is not integration-ready until Stage 09 is complete, the ICM integration workflow passes, and an independent GitHub reviewer approves the exact PR head.
+- A PR is not integration-ready until Stage 09 is complete, the trusted base-branch ICM checks pass, every stage has a trusted GitHub Actions attestation, and a genuinely independent human reviewer approves the exact PR head. Git author/committer metadata is attribution only, not authenticated actor identity.
 - Never describe a local validation as integration approval. GitHub branch protection is part of the enforcement boundary; without required checks and review rules, direct pushes can bypass CI.
 
 ## Engineering operating rules

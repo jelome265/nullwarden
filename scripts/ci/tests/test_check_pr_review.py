@@ -173,56 +173,5 @@ class ImplementationCommitFilteringTests(unittest.TestCase):
 
 
 
-class StageActorCommitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-        subprocess.run(["git", "config", "user.name", "Developer"], cwd=self.root, check=True)
-        subprocess.run(["git", "config", "user.email", "developer@example.invalid"], cwd=self.root, check=True)
-        (self.root / "README.md").write_text("# Fixture\n", encoding="utf-8")
-        self.git("add", "--all")
-        self.git("commit", "-qm", "base")
-        self.base = self.git("rev-parse", "HEAD")
-        self.manifest_path = self.root / "workspaces/nullwarden-engineering/runs/icm-review/run.json"
-        self.manifest_path.parent.mkdir(parents=True)
-        self.manifest = {
-            "schema_version": 1, "run_id": "icm-review", "repository": "jelome265/nullwarden",
-            "base_ref": "main", "base_sha": self.base, "created_by": "developer-one",
-            "security_relevant": True, "state": "in_progress", "current_stage": "01-select",
-            "candidate_sha": None, "events": [],
-        }
-        self.manifest_path.write_text(json.dumps(self.manifest) + "\n", encoding="utf-8")
-        self.git("add", "--all")
-        self.git("commit", "-qm", "create manifest")
-        self.genesis = self.git("rev-parse", "HEAD")
-        self.manifest["events"] = [{"sequence": 1, "stage": "01-select", "actor_login": "reviewer-two"}]
-        self.manifest["current_stage"] = "02-research"
-        self.manifest_path.write_text(json.dumps(self.manifest) + "\n", encoding="utf-8")
-        self.git("add", "--all")
-        self.git("commit", "-qm", "complete Stage 01")
-        self.transition = self.git("rev-parse", "HEAD")
-        self.commits = [
-            {"sha": self.genesis, "author": {"login": "developer-one"}, "committer": {"login": "developer-one"}},
-            {"sha": self.transition, "author": {"login": "reviewer-two"}, "committer": {"login": "reviewer-two"}},
-        ]
-
-    def tearDown(self) -> None:
-        self.temp.cleanup()
-
-    def git(self, *args: str) -> str:
-        result = subprocess.run(["git", *args], cwd=self.root, check=True, text=True, capture_output=True)
-        return result.stdout.strip()
-
-    def test_stage_actors_match_github_commit_identities(self) -> None:
-        self.assertEqual(module.validate_stage_actor_commits(self.commits, self.manifest, self.root), [])
-
-    def test_forged_stage_actor_is_rejected(self) -> None:
-        self.commits[-1]["author"]["login"] = "unrelated-agent"
-        self.commits[-1]["committer"]["login"] = "unrelated-agent"
-        errors = module.validate_stage_actor_commits(self.commits, self.manifest, self.root)
-        self.assertTrue(any("identity does not match its declared actor" in error for error in errors), errors)
-
-
 if __name__ == "__main__":
     unittest.main()
