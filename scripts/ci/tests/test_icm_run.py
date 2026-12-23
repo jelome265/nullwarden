@@ -1,6 +1,7 @@
 """Tests for ICM transitions, handoffs and revision-bound evidence."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -9,6 +10,10 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "icm_run.py"
+spec = importlib.util.spec_from_file_location("icm_run", SCRIPT)
+assert spec and spec.loader
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
 RUN_ID = "icm-enforcement-test"
 IMPLEMENTER = "developer-one"
 AUDITOR = "reviewer-two"
@@ -217,6 +222,27 @@ class IcmRunTests(unittest.TestCase):
         result = self.complete("08-verify", candidate=new_candidate, result="pass")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
+
+
+    def test_append_only_history_rejects_rewriting_a_previous_event(self) -> None:
+        manifest_path = self.root / self.manifest
+        base_sha = self.base_sha
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["events"] = [{"sequence": 1, "stage": "01-select", "actor_login": IMPLEMENTER}]
+        manifest["current_stage"] = "02-research"
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self.commit("append Stage 01 event")
+
+        manifest["events"][0]["actor_login"] = "forged-actor"
+        manifest["events"].append({"sequence": 2, "stage": "02-research", "actor_login": IMPLEMENTER})
+        manifest["current_stage"] = "03-investigate"
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        head_sha = self.commit("rewrite prior event")
+
+        errors = module.validate_append_only_manifest(
+            self.root, manifest_path, base_sha, head_sha, manifest,
+        )
+        self.assertTrue(any("rewrote or removed a prior stage event" in error for error in errors), errors)
 
 if __name__ == "__main__":
     unittest.main()
