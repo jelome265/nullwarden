@@ -22,7 +22,8 @@ A higher-ranked source wins only for the subject it governs. External specificat
 
 | Subject | Canonical location | Authority |
 |---|---|---|
-| Product definition | product/product-definition.md | Product intent and user problem |
+| Product definition | product/product-definition.md | Product intent and user/job hypotheses |
+| Open product/architecture decisions | product/open-decisions.md | Confirmed boundaries, proposals and human decisions |
 | V1 scope | product/v1-scope.md | User-decided boundaries and proposed capability set |
 | Terminology | product/glossary.md | Shared definitions |
 | System architecture | architecture/system-architecture.md | Component and runtime boundaries |
@@ -34,6 +35,7 @@ A higher-ranked source wins only for the subject it governs. External specificat
 | CLI exposure | security/cli-secret-exposure.md | Terminal, process and environment-variable disclosure |
 | Verification | engineering/testing-strategy.md | Test authenticity and evidence requirements |
 | Rust standards | engineering/rust-engineering-standard.md | Code quality and language policy |
+| Non-functional requirements | engineering/non-functional-requirements.md | Security, durability, performance and resource targets |
 | Errors and logging | engineering/error-and-logging.md | Failure and disclosure semantics |
 | Supply chain | engineering/dependency-and-supply-chain.md | Dependency, CI and artifact trust |
 | Documentation authority | governance/documentation-authority.md | Document ownership and change rules |
