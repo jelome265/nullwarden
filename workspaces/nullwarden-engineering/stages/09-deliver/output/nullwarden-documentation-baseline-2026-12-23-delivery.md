@@ -3,7 +3,7 @@
 **Run ID:** nullwarden-documentation-baseline-2026-12-23  
 **Repository:** jelome265/nullwarden  
 **Branch:** main  
-**Candidate delivered documentation/tooling revision:** 5fd805350cf630daf2a9f2e14005e32dad6ef16a  
+**Pre-run-record documentation/tooling baseline:** d07703796531098baaace835ffc6d27a6c608c3f. The Stage 05–09 report files and final delivery handoff were appended in subsequent documentation-only commits; inspect this file's parent commit for the exact delivered handoff tree.  
 **Integration:** direct commits to main; explicitly authorized by the repository owner for this task.
 
 ## Summary
