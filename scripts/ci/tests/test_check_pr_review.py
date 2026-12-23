@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -91,6 +93,67 @@ class PullRequestReviewTests(unittest.TestCase):
             "submitted_at": "2026-12-23T12:01:00Z",
         })
         self.assertTrue(any("CHANGES_REQUESTED" in error for error in self.evaluate()))
+
+
+
+class ImplementationCommitFilteringTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.git("init", "-q")
+        self.git("config", "user.name", "ICM Test")
+        self.git("config", "user.email", "icm-test@example.invalid")
+        (self.root / "README.md").write_text("# Fixture\n", encoding="utf-8")
+        self.git("add", "--all")
+        self.git("commit", "-qm", "initial")
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def git(self, *args: str) -> str:
+        result = subprocess.run(["git", *args], cwd=self.root, check=True, text=True, capture_output=True)
+        return result.stdout.strip()
+
+    def commit(self, message: str) -> str:
+        self.git("add", "--all")
+        self.git("commit", "-qm", message)
+        return self.git("rev-parse", "HEAD")
+
+    def test_evidence_commit_after_candidate_is_not_an_implementation_contributor(self) -> None:
+        source = self.root / "src" / "implementation.py"
+        source.parent.mkdir()
+        source.write_text("VALUE = 1\n", encoding="utf-8")
+        candidate = self.commit("implement feature")
+        report = self.root / "workspaces/nullwarden-engineering/stages/06-audit/output/icm-review-01.md"
+        report.parent.mkdir(parents=True)
+        report.write_text("Run ID: icm-review\n", encoding="utf-8")
+        (self.root / "workspaces/nullwarden-engineering/runs/icm-review").mkdir(parents=True)
+        (self.root / "workspaces/nullwarden-engineering/runs/icm-review/run.json").write_text("{}\n", encoding="utf-8")
+        evidence_commit = self.commit("record audit evidence")
+        commits = [
+            {"sha": candidate, "author": {"login": "implementer"}, "committer": {"login": "implementer"}},
+            {"sha": evidence_commit, "author": {"login": "auditor"}, "committer": {"login": "auditor"}},
+        ]
+        manifest = {
+            "run_id": "icm-review", "candidate_sha": candidate,
+            "events": [{"stage": "05-implement", "candidate_sha": candidate, "actor_login": "implementer"}],
+        }
+        filtered = module.implementation_commits_only(commits, manifest, self.root)
+        self.assertEqual([commit["sha"] for commit in filtered], [candidate])
+
+    def test_candidate_actor_must_match_github_commit_identity(self) -> None:
+        source = self.root / "src" / "implementation.py"
+        source.parent.mkdir()
+        source.write_text("VALUE = 1\n", encoding="utf-8")
+        candidate = self.commit("implement feature")
+        commits = [{"sha": candidate, "author": {"login": "someone-else"},
+                    "committer": {"login": "someone-else"}}]
+        manifest = {
+            "run_id": "icm-review", "candidate_sha": candidate,
+            "events": [{"stage": "05-implement", "candidate_sha": candidate, "actor_login": "implementer"}],
+        }
+        with self.assertRaisesRegex(RuntimeError, "does not match the GitHub identity"):
+            module.implementation_commits_only(commits, manifest, self.root)
 
 
 if __name__ == "__main__":
