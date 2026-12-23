@@ -7,7 +7,17 @@
   "created_by": "jelome265",
   "security_relevant": true,
   "state": "in_progress",
-  "current_stage": "01-select",
+  "current_stage": "02-research",
   "candidate_sha": null,
-  "events": []
+  "events": [
+    {
+      "sequence": 1,
+      "stage": "01-select",
+      "artifact": "workspaces/nullwarden-engineering/stages/01-select/output/icm-enforcement-20261223-01-select.md",
+      "artifact_sha256": "9411ba2480677453c94a1f9045d8a5e133a6d9b6d360bf62df5ccdb8112659ad",
+      "actor_login": "jelome265",
+      "completed_at": "2026-12-23T13:00:00+02:00",
+      "inputs": []
+    }
+  ]
 }
