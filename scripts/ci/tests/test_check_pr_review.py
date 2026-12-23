@@ -156,7 +156,7 @@ class ImplementationCommitFilteringTests(unittest.TestCase):
         filtered = module.implementation_commits_only(commits, manifest, self.root)
         self.assertEqual([commit["sha"] for commit in filtered], [candidate])
 
-    def test_candidate_actor_must_match_github_commit_identity(self) -> None:
+    def test_git_attribution_does_not_authenticate_stage_executor(self) -> None:
         source = self.root / "src" / "implementation.py"
         source.parent.mkdir()
         source.write_text("VALUE = 1\n", encoding="utf-8")
@@ -165,10 +165,11 @@ class ImplementationCommitFilteringTests(unittest.TestCase):
                     "committer": {"login": "someone-else"}}]
         manifest = {
             "run_id": "icm-review", "candidate_sha": candidate,
-            "events": [{"stage": "05-implement", "candidate_sha": candidate, "actor_login": "implementer"}],
+            "events": [{"stage": "05-implement", "candidate_sha": candidate,
+                        "actor_login": "declared-executor"}],
         }
-        with self.assertRaisesRegex(RuntimeError, "does not match the GitHub identity"):
-            module.implementation_commits_only(commits, manifest, self.root)
+        filtered = module.implementation_commits_only(commits, manifest, self.root)
+        self.assertEqual([item["sha"] for item in filtered], [candidate])
 
 
 

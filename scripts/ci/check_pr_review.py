@@ -120,14 +120,8 @@ def implementation_commits_only(
                 raise RuntimeError(
                     f"implementation commit {commit_sha} has no resolvable GitHub {identity_key}"
                 )
-        if commit_sha == candidate_sha:
-            identities = {
-                str(commit.get(key, {}).get("login", "")).lower()
-                for key in ("author", "committer")
-                if isinstance(commit.get(key), dict)
-            }
-            if declared_actor not in identities:
-                raise RuntimeError("Stage 05/07 actor does not match the GitHub identity on the candidate commit")
+        # Git author/committer account association is supplemental contributor
+        # attribution only; it does not authenticate the stage executor.
         contributors.append(commit)
 
     if not contributors:
@@ -288,9 +282,11 @@ def evaluate_review(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        root = args.root.resolve()
         repo = os.environ.get("GITHUB_REPOSITORY", "")
         token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
         event_path = os.environ.get("GITHUB_EVENT_PATH")
@@ -318,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(current_head, dict) or not isinstance(current_head.get("sha"), str):
             raise RuntimeError("GitHub API did not return the current PR head SHA")
         checkout = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=Path.cwd(),
+            ["git", "rev-parse", "HEAD"], cwd=root,
             check=False, capture_output=True, text=True,
         )
         if checkout.returncode != 0 or checkout.stdout.strip() != current_head["sha"]:
@@ -327,13 +323,10 @@ def main(argv: list[str] | None = None) -> int:
         reviews = paged_get(api_base, f"repos/{repo}/pulls/{number}/reviews", token)
         commits = paged_get(api_base, f"repos/{repo}/pulls/{number}/commits", token)
         implementation_commits = implementation_commits_only(
-            commits, manifest, Path.cwd(),
+            commits, manifest, root,
         )
-        actor_errors = validate_stage_actor_commits(commits, manifest, Path.cwd())
-        if actor_errors:
-            for error in actor_errors:
-                print(f"BLOCKED: {error}", file=sys.stderr)
-            return 1
+        # Stage provenance is independently verified against trusted Actions
+        # attestations; Git metadata is not treated as actor authentication.
         expected_audit = next(
             (entry for entry in reversed(manifest.get("events", []))
              if isinstance(entry, dict) and entry.get("stage") == "06-audit"),

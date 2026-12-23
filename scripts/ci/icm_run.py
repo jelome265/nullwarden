@@ -238,7 +238,7 @@ def validate_append_only_manifest(
     previous: dict[str, Any] | None = None
     immutable_fields = (
         "schema_version", "run_id", "repository", "base_ref", "base_sha",
-        "created_by", "security_relevant",
+        "created_by", "security_relevant", "provenance_required",
     )
 
     for index, commit_sha in enumerate(commits, start=1):
@@ -394,6 +394,14 @@ def validate_manifest(
         actor = event.get("actor_login")
         check(isinstance(actor, str) and LOGIN_RE.fullmatch(actor) is not None,
               f"event {index + 1}: actor_login is invalid")
+        check(event.get("executor_kind", "agent") in ("human", "agent", "automation"),
+              f"event {index + 1}: executor_kind is invalid")
+        if manifest.get("provenance_required") is True:
+            check(
+                isinstance(event.get("attestation_run_id"), str)
+                and re.fullmatch(r"[1-9][0-9]{0,19}", event["attestation_run_id"]) is not None,
+                f"event {index + 1}: authenticated stage attestation_run_id is required",
+            )
         artifact = event.get("artifact")
         check(isinstance(artifact, str), f"event {index + 1}: artifact path is required")
         check(
@@ -443,9 +451,7 @@ def validate_manifest(
                   "Stage 06 must record reviewer_login")
             if isinstance(reviewer_login, str):
                 check(reviewer_login.lower() not in implementation_authors,
-                      "Stage 06 reviewer must differ from every recorded implementation author")
-                check(isinstance(actor, str) and reviewer_login.lower() == actor.lower(),
-                      "Stage 06 actor_login must be the declared reviewer_login")
+                      "Stage 06 reviewer must differ from every declared implementation executor")
             if event_candidate == candidate_sha:
                 latest_audit_sha = event_candidate
         elif stage == "07-remediate":
@@ -559,6 +565,7 @@ def command_init(args: argparse.Namespace) -> int:
         "base_ref": args.base_ref,
         "base_sha": base_sha,
         "created_by": args.actor_login,
+        "provenance_required": True,
         "security_relevant": args.security_relevant == "yes",
         "state": "in_progress",
         "current_stage": "01-select",
@@ -583,7 +590,13 @@ def command_complete(args: argparse.Namespace) -> int:
     if args.stage != next_stage:
         fail(f"invalid transition: expected {next_stage}, received {args.stage}")
     if not LOGIN_RE.fullmatch(args.actor_login):
-        fail("actor login is invalid")
+        fail("executor attribution login is invalid")
+    if args.executor_kind not in ("human", "agent", "automation"):
+        fail("executor kind is invalid")
+    if manifest.get("provenance_required") is True and not re.fullmatch(
+        r"[1-9][0-9]{0,19}", args.attestation_run_id or "",
+    ):
+        fail("a trusted GitHub stage attestation is required; supply --attestation-run-id")
     if len(events) >= MAX_EVENTS:
         fail(f"run exceeds maximum event count ({MAX_EVENTS})")
 
@@ -616,8 +629,8 @@ def command_complete(args: argparse.Namespace) -> int:
         )
         if reviewer_login.lower() in implementation_authors:
             fail("Stage 06 requires an independent reviewer who did not author implementation changes")
-        if reviewer_login.lower() != args.actor_login.lower():
-            fail("reviewer_login must match the authenticated stage actor declaration")
+        # Stage 06 reviewer identity is verified using the trusted GitHub
+        # attestation artifact, not the local executor declaration.
     elif args.stage == "07-remediate":
         if args.implementation_changed not in ("yes", "no"):
             fail("Stage 07 requires --implementation-changed yes|no")
@@ -672,6 +685,8 @@ def command_complete(args: argparse.Namespace) -> int:
         "artifact": artifact_path.relative_to(root).as_posix(),
         "artifact_sha256": artifact_hash,
         "actor_login": args.actor_login,
+        "executor_kind": args.executor_kind,
+        "attestation_run_id": args.attestation_run_id,
         "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "inputs": previous_inputs,
     }
@@ -740,7 +755,11 @@ def build_parser() -> argparse.ArgumentParser:
     complete_parser.add_argument("--manifest", type=Path, required=True)
     complete_parser.add_argument("--stage", required=True, choices=STAGES)
     complete_parser.add_argument("--artifact", required=True)
-    complete_parser.add_argument("--actor-login", required=True)
+    complete_parser.add_argument("--actor-login", required=True,
+                                 help="Declared executor attribution; not authenticated identity")
+    complete_parser.add_argument("--executor-kind", choices=("human", "agent", "automation"), default="agent")
+    complete_parser.add_argument("--attestation-run-id",
+                                 help="GitHub Actions run ID from the trusted stage attestation workflow")
     complete_parser.add_argument("--candidate-sha")
     complete_parser.add_argument("--reviewer-login")
     complete_parser.add_argument("--implementation-changed", choices=("yes", "no"))

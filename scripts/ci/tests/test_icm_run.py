@@ -89,8 +89,11 @@ class IcmRunTests(unittest.TestCase):
                  reviewer: str | None = None, changed: str | None = None,
                  result: str | None = None) -> subprocess.CompletedProcess[str]:
         artifact = self.write_stage(stage, candidate=candidate, reviewer=reviewer)
+        state = json.loads((self.root / self.manifest).read_text(encoding="utf-8"))
+        attestation_id = str(1000 + len(state["events"]))
         args = ["complete", "--manifest", self.manifest.as_posix(), "--stage", stage,
-                "--artifact", artifact, "--actor-login", actor]
+                "--artifact", artifact, "--actor-login", actor,
+                "--attestation-run-id", attestation_id]
         if candidate:
             args.extend(["--candidate-sha", candidate])
         if reviewer:
