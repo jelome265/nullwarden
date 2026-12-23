@@ -6,7 +6,7 @@ ADRs record consequential decisions and rationale. Status is explicit: proposed,
 |---|---|---|
 | ADR-0001 | Local-only v1 | Accepted from explicit repository-owner instruction |
 | ADR-0002 | Core and CLI boundaries | Accepted from explicit repository-owner instruction |
-| ADR-0003 | Argon2id and XChaCha20-Poly1305 direction | Accepted by repository owner on 2026-12-23; Phase 02 research, benchmark and implementation validation remain required |
+| ADR-0003 | Argon2id and XChaCha20-Poly1305 direction | Accepted by repository owner on 2026-12-23; see [approval amendment](ADR-0003-approval-amendment-2026-12-23.md); Phase 02 research, benchmark and implementation validation remain required |
 | ADR-0004 | Single encrypted snapshot persistence | Accepted by repository owner on 2026-12-23; Phase 03 implementation review and verification remain required |
 
 ## Approval record
