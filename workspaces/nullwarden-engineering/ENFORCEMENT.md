@@ -96,7 +96,7 @@ python3 scripts/ci/icm_run.py validate \
   --head-sha <pull-request-head-sha>
 ```
 
-Integration validation requires all nine stages, passing Stage 08, the latest Stage 06 audit covering the final candidate, and no unapproved changes after that candidate.
+Integration validation requires all nine stages, passing Stage 08, the latest Stage 06 audit covering the final candidate, no unapproved changes after that candidate, and an exact match between the manifest base SHA and the current PR base SHA. If main advances, start a new run from the updated main revision rather than silently changing an existing run's immutable base.
 
 ## 7. GitHub branch protection is mandatory
 
@@ -119,6 +119,7 @@ Do not use the implementation author as a review substitute. A reviewer must be 
 
 - Local `--actor-login` is a declaration. At PR integration, the reviewer gate binds the genesis `created_by` and each appended event's `actor_login` to the GitHub author/committer identity on the corresponding manifest commit. Stage 05/07 actors must also match the GitHub identity on their candidate code commit.
 - GitHub review is checked against the exact current PR head. Approval of an earlier commit is stale.
+- The PR base SHA must equal the run's immutable base SHA. A run cannot be transplanted onto a different base revision.
 - Branch protection is the server-side barrier. Without it, users with direct push rights can bypass PR checks.
 - Hashes prove report bytes have not changed since they were recorded; append-only Git history prevents a later manifest commit from rewriting previously recorded events. GitHub commit identity checks bind declared stage actors to transition commits. None of these checks proves report claims are true.
 - The workflow cannot prove an agent's hidden reasoning or prevent dishonest reporting. It rejects missing/inconsistent evidence and requires a separate human reviewer before integration.
