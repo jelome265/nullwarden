@@ -1,0 +1,124 @@
+name: ICM integration
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: icm-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  state-and-evidence:
+    name: ICM / State and evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      manifest: ${{ steps.discover.outputs.manifest }}
+    steps:
+      - name: Check out exact pull request head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run governance tooling tests
+        run: python3 -m unittest discover -s scripts/ci/tests -v
+
+      - name: Validate repository ICM structure and Markdown references
+        run: python3 scripts/ci/check-icm-workspace --inventory
+
+      - name: Discover the single ICM run changed by this pull request
+        id: discover
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t manifests < <(
+            git diff --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}" \
+              | grep -E '^workspaces/nullwarden-engineering/runs/[a-z0-9-]+/run\.json$' || true
+          )
+          if [ "${#manifests[@]}" -ne 1 ]; then
+            echo "Expected exactly one changed ICM run manifest; found ${#manifests[@]}." >&2
+            printf '%s\n' "${manifests[@]}" >&2
+            exit 1
+          fi
+          echo "manifest=${manifests[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate ordered stages, handoffs, hashes and exact candidate revision
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          python3 scripts/ci/icm_run.py --root . validate
+          --manifest "${{ steps.discover.outputs.manifest }}"
+          --integration --head-sha "$PR_HEAD_SHA"
+
+  independent-human-review:
+    name: ICM / Independent human review
+    runs-on: ubuntu-latest
+    needs: state-and-evidence
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact pull request head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the Stage 06 auditor to approve the exact current PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: >-
+          python3 scripts/ci/check_pr_review.py
+          --manifest "${{ needs.state-and-evidence.outputs.manifest }}"
+
+  relevant-implementation-ci:
+    name: ICM / Relevant implementation CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact pull request head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Rust gates when product code is present or changed
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only "${PR_BASE_SHA}...${PR_HEAD_SHA}")"
+          if ! grep -Eq '(^Cargo\.toml$|^apps/|^crates/|\.rs$)' <<<"${changed}"; then
+            echo "No Rust product files changed; Rust workspace gates are not applicable to this pull request."
+            exit 0
+          fi
+          if [ ! -f Cargo.toml ]; then
+            echo "Rust implementation changed without a workspace Cargo.toml." >&2
+            exit 1
+          fi
+          if [ ! -f rust-toolchain.toml ] && [ ! -f rust-toolchain ]; then
+            echo "Rust workspace must pin its toolchain with rust-toolchain.toml or rust-toolchain." >&2
+            exit 1
+          fi
+          rustup show active-toolchain
+          cargo fmt --all -- --check
+          cargo check --workspace --all-targets
+          cargo test --workspace --all-targets
+          cargo clippy --workspace --all-targets -- -D warnings
