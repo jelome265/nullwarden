@@ -192,6 +192,14 @@ class IcmRunTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("all nine stages", result.stderr)
 
+
+    def test_validate_rejects_a_different_pr_base_sha(self) -> None:
+        result = self.run_cli(
+            "validate", "--manifest", self.manifest.as_posix(), "--base-sha", "1" * 40,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not match the current pull request base SHA", result.stderr)
+
     def test_integration_rejects_code_changes_after_candidate(self) -> None:
         candidate = self.complete_full_run()
         (self.root / "src" / "implementation.py").write_text("VALUE = 2\n", encoding="utf-8")
