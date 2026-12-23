@@ -19,7 +19,7 @@ class ResolvePullRequestContextTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn('base.get("ref") != "main"', source)
         self.assertIn('pull.get("state") != "open"', source)
-        self.assertIn('head_repo.get("full_name") != repo', source)
+        self.assertNotIn('head_repo.get("full_name") != repo', source)
 
 
 if __name__ == "__main__":

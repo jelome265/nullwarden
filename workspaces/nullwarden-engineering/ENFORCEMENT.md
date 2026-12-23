@@ -20,6 +20,7 @@ Because this repository is public, the repository owner must explicitly allow th
 The separate `ICM candidate CI` workflow uses the ordinary `pull_request` event. It may execute PR-controlled tests and builds, but has read-only repository permissions, no secrets, and is not an authoritative integration gate. Do not make this workflow the source of required ICM enforcement checks.
 
 The trusted gate checks the live pull-request metadata on every run. It rejects non-`main` targets, a changed base SHA, stale candidate checkout, missing evidence and invalid lifecycle state.
+Fork pull requests are supported through the base repository's `refs/pull/<number>/head` ref. Fork content is treated as untrusted data only; no workflow, test, build command, package manager or dependency from the fork is executed by the trusted gate.
 
 **Bootstrap limitation:** PR #1 introduces these workflows and validators, so the trusted workflows do not exist on `main` until PR #1 is integrated. A workflow added by PR #1 cannot make itself a trusted base-branch control for PR #1. The first integration is therefore a manually controlled bootstrap decision: obtain a genuinely independent review, verify the exact candidate and its tests, and configure the `main` ruleset before accepting subsequent PRs. Do not execute PR-controlled validators in a privileged bootstrap workflow. After this initial installation, subsequent PRs are evaluated by the trusted base-branch workflow.
 
