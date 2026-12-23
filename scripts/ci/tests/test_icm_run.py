@@ -147,7 +147,7 @@ class IcmRunTests(unittest.TestCase):
     def test_missing_artifact_blocks_transition(self) -> None:
         args = ["complete", "--manifest", self.manifest.as_posix(), "--stage", "01-select",
                 "--artifact", f"workspaces/nullwarden-engineering/stages/01-select/output/{RUN_ID}-missing.md",
-                "--actor-login", IMPLEMENTER]
+                "--actor-login", IMPLEMENTER, "--attestation-run-id", "1000"]
         result = self.run_cli(*args)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing", result.stderr)
