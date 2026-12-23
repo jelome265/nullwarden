@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,84 @@ def load_manifest(path: Path) -> dict[str, Any]:
     return value
 
 
+def implementation_commits_only(
+    commits: list[dict[str, Any]], manifest: dict[str, Any], root: Path,
+) -> list[dict[str, Any]]:
+    """Return source-contributing commits up to the final candidate, excluding run evidence commits."""
+    candidate_sha = manifest.get("candidate_sha")
+    run_id = manifest.get("run_id")
+    if not isinstance(candidate_sha, str) or not isinstance(run_id, str):
+        raise RuntimeError("ICM manifest lacks a candidate SHA or run ID")
+
+    candidate_index = next(
+        (index for index, commit in enumerate(commits) if commit.get("sha") == candidate_sha),
+        None,
+    )
+    if candidate_index is None:
+        raise RuntimeError("final ICM candidate SHA is absent from the pull request commit list")
+
+    candidate_event = next(
+        (entry for entry in reversed(manifest.get("events", []))
+         if isinstance(entry, dict)
+         and entry.get("stage") in ("05-implement", "07-remediate")
+         and entry.get("candidate_sha") == candidate_sha),
+        None,
+    )
+    if not isinstance(candidate_event, dict):
+        raise RuntimeError("manifest has no implementation event for its final candidate")
+    declared_actor = str(candidate_event.get("actor_login", "")).lower()
+    contributors: list[dict[str, Any]] = []
+
+    for index, commit in enumerate(commits[:candidate_index + 1], start=1):
+        commit_sha = commit.get("sha")
+        if not isinstance(commit_sha, str):
+            raise RuntimeError(f"pull request commit {index} has no SHA")
+        result = subprocess.run(
+            ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "--first-parent", commit_sha],
+            cwd=root, check=False, capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"cannot inspect changed paths for PR commit {commit_sha}")
+        changed_paths = [line for line in result.stdout.splitlines() if line]
+        if not changed_paths:
+            raise RuntimeError(f"PR commit {commit_sha} has no inspectable changed paths")
+
+        def is_run_evidence(path: str) -> bool:
+            if path == f"workspaces/nullwarden-engineering/runs/{run_id}/run.json":
+                return True
+            relative = Path(path)
+            return (
+                path.startswith("workspaces/nullwarden-engineering/stages/")
+                and "/output/" in path
+                and relative.name.startswith(f"{run_id}-")
+                and relative.suffix == ".md"
+            )
+
+        evidence_only = all(is_run_evidence(path) for path in changed_paths)
+        if evidence_only:
+            continue
+
+        for identity_key in ("author", "committer"):
+            identity = commit.get(identity_key)
+            if not isinstance(identity, dict) or not isinstance(identity.get("login"), str) or not identity["login"]:
+                raise RuntimeError(
+                    f"implementation commit {commit_sha} has no resolvable GitHub {identity_key}"
+                )
+        if commit_sha == candidate_sha:
+            identities = {
+                str(commit.get(key, {}).get("login", "")).lower()
+                for key in ("author", "committer")
+                if isinstance(commit.get(key), dict)
+            }
+            if declared_actor not in identities:
+                raise RuntimeError("Stage 05/07 actor does not match the GitHub identity on the candidate commit")
+        contributors.append(commit)
+
+    if not contributors:
+        raise RuntimeError("candidate contains no inspectable implementation commits")
+    return contributors
+
+
 def evaluate_review(
     *, event: dict[str, Any], manifest: dict[str, Any], reviews: list[dict[str, Any]],
     commits: list[dict[str, Any]], permission: str,
@@ -89,14 +168,16 @@ def evaluate_review(
             errors.append("latest Stage 06 audit does not cover the final candidate SHA")
 
     contributors = {pr_author} if pr_author else set()
+    if not pr_author:
+        errors.append("pull request author identity is unavailable; cannot establish reviewer independence")
     if not commits:
-        errors.append("pull request commit list is empty; contributor independence cannot be established")
+        errors.append("pull request contains no inspectable implementation commits")
     for index, commit in enumerate(commits, start=1):
         for identity_key in ("author", "committer"):
             identity = commit.get(identity_key)
             if not isinstance(identity, dict) or not isinstance(identity.get("login"), str) or not identity["login"]:
                 errors.append(
-                    f"commit {index} has no resolvable GitHub {identity_key}; cannot prove reviewer independence"
+                    f"implementation commit {index} has no resolvable GitHub {identity_key}; cannot prove reviewer independence"
                 )
                 continue
             contributors.add(identity["login"].lower())
@@ -161,6 +242,9 @@ def main(argv: list[str] | None = None) -> int:
         number = pull_request["number"]
         reviews = paged_get(api_base, f"repos/{repo}/pulls/{number}/reviews", token)
         commits = paged_get(api_base, f"repos/{repo}/pulls/{number}/commits", token)
+        implementation_commits = implementation_commits_only(
+            commits, manifest, Path.cwd(),
+        )
         expected_audit = next(
             (entry for entry in reversed(manifest.get("events", []))
              if isinstance(entry, dict) and entry.get("stage") == "06-audit"),
@@ -175,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
             if isinstance(collaborator, dict):
                 permission = str(collaborator.get("permission", ""))
         errors = evaluate_review(
-            event=event, manifest=manifest, reviews=reviews, commits=commits, permission=permission,
+            event=event, manifest=manifest, reviews=reviews, commits=implementation_commits, permission=permission,
         )
         if errors:
             for error in errors:
