@@ -30,13 +30,13 @@
 
 ## Non-goals
 
-No Rust Core/CLI product implementation, cryptographic dependency selection, vault-format serialization, product CI/build workflow or release packaging. A narrowly scoped documentation-only integrity workflow is included to execute the Phase 00 checker on clean GitHub runners; it does not build or release product code.
+No Rust Core/CLI product implementation, cryptographic dependency selection, vault-format serialization, product CI/build workflow or release packaging. A narrowly scoped documentation-only integrity workflow executes the Phase 00 checker on clean GitHub runners; it does not build or release product code.
 
 ## Current progress
 
-Canonical docs, ICM scaffold, skills, phase plans, System Map, checker and run reports are present. Five checker unit tests passed in an isolated local checkout; a remote tree inventory found all 114 required paths. Three relative map links and document decision-status ambiguities were corrected.
+Canonical docs, ICM scaffold, skills, phase plans, System Map, checker and run reports are present. Five checker unit tests pass on a clean GitHub runner. The exact run reported 115 required paths, 133 Markdown files, 51 local references, 9 stages, 9 phases and map counts of 8/6/4. Three initial relative map links and several proposal/status contradictions were corrected.
 
-Remaining: full checker execution from a clean full checkout, a fresh-agent cold-start task, independent semantic audit, remediation/re-audit and final verification. Phase 00 is not complete.
+Remaining: independent semantic audit by someone other than the implementation author and a fresh-agent cold-start task. The second-pass review performed by the implementation author is explicitly not independent. Phase 00 is not complete.
 
 ## Exit criteria
 
@@ -47,4 +47,4 @@ Remaining: full checker execution from a clean full checkout, a fresh-agent cold
 - No false implementation or human-approval claims exist.
 - Fresh agent completes a bounded cold-start task using routed context.
 - Independent audit of docs/ICM is recorded and all required remediation re-audited.
-- Stage 08 verifies the exact candidate revision.
+- Stage 08 verifies the exact final candidate revision.

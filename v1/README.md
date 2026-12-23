@@ -16,10 +16,10 @@ A phase is complete only when deliverables exist on a named revision, required c
 | 00 | Governance and documentation baseline | ICM, canonical contracts, skills, docs integrity and phase controls | Product scope |
 | 01 | Rust workspace and delivery foundation | Reproducible workspace, strict CI and supply-chain baseline | 00 |
 | 02 | Cryptographic substrate | Researched/benchmarked KDF and AEAD with test vectors | 01 |
-| 03 | Vault envelope and durable persistence | Versioned encrypted format, bounded reader, atomic writes and locking | 02 |
-| 04 | Core domain and vault operations | Profile/secret invariants and tested Core use cases | 03 |
-| 05 | CLI vault and secret management | Safe interactive init, approved secret operations and explicit disclosure | 04 |
-| 06 | Developer environment workflows | Only approved import/process-delivery features | 05 |
+| 03 | Vault envelope and durable persistence | Versioned encrypted format, bounded reader, atomic writes and locking | 02 and accepted crypto/persistence ADRs |
+| 04 | Core domain and vault operations | Accepted profile/secret model and tested Core use cases | 03 |
+| 05 | CLI vault and secret management | Safe interactive init and approved secret operations | 04 |
+| 06 | Optional environment workflows | Only explicitly approved import and/or process-delivery behavior | 05 and relevant product decisions |
 | 07 | Security hardening and independent verification | Negative/fuzz/platform tests, control evidence and resolved findings | 02–06 |
 | 08 | Release and distribution | Attributable artifacts, checksums, documentation and release gate | 07 |
 
@@ -35,7 +35,7 @@ Phase 07 may require remediation in an earlier phase. Re-audit implementation ch
 - File mutations are serialized and crash-safe on each supported OS.
 - Passphrases and values do not appear in ordinary output, logs, errors or argv.
 - Any list operation reveals names only.
-- Any process injection is explicit and limited to selected data.
+- Any accepted process injection is explicit and limited to selected data.
 - Any approved import is bounded, deterministic, non-executable and atomic.
 - Real-boundary negative tests and required scanners pass on the release revision.
 - Independent semantic security audit has no unresolved release-blocking findings.
@@ -51,7 +51,7 @@ Each phase contains PLAN.md, CONTEXT.md, references and output folders. Plans go
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 00 Governance/docs | IN PROGRESS | ICM run nullwarden-documentation-baseline-2026-12-23; full-checkout checker, cold-agent and independent audit remain open |
-| 01–08 | PLANNED | No implementation or verification evidence yet |
+| 00 Governance/docs | IN PROGRESS | Clean-runner checks pass (run 51311070190); separate reviewer and fresh-agent cold-start remain open |
+| 01–08 | PLANNED | No product implementation/verification evidence yet |
 
 Update status only with revision-bound evidence and required human review.
