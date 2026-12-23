@@ -58,6 +58,7 @@ REQUIRED_FILES = (
     "scripts/ci/tests/test_resolve_pr_context.py",
     "scripts/ci/tests/test_stage_attestations.py",
     "scripts/ci/tests/test_trusted_workflow_boundary.py",
+    "scripts/ci/tests/test_issue_comment_actor.py",
     "workspaces/nullwarden-engineering/ENFORCEMENT.md",
     "SECURITY.md",
     "docs/README.md",
