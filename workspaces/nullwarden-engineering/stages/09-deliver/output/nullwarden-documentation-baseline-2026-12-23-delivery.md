@@ -3,53 +3,47 @@
 **Run ID:** nullwarden-documentation-baseline-2026-12-23  
 **Repository:** jelome265/nullwarden  
 **Branch:** main  
-**Pre-run-record documentation/tooling baseline:** d07703796531098baaace835ffc6d27a6c608c3f. The Stage 05–09 report files and final delivery handoff were appended in subsequent documentation-only commits; inspect this file's parent commit for the exact delivered handoff tree.  
-**Integration:** direct commits to main; explicitly authorized by the repository owner for this task.
+**Documentation/architecture candidate:** 35cc79678cd87cdad320da2d3b15ce9b97c86157  
+**Evidence-record revision:** 0c559f35d377805e2779243dce2eacff0544fd47  
+**Integration:** direct commits to main, explicitly authorized by the repository owner for this task.
 
 ## Summary
 
-Established the documentation-first foundation for a local-only Rust secrets manager with two v1 components: Nullwarden Core and Nullwarden CLI. Added canonical product, architecture, security, engineering and governance documents; a nine-stage ICM; phase-by-phase v1 plans; adapted engineering/security skills; shared context routers; System Map; and a documentation/ICM checker with unit tests.
+Established the documentation-first foundation for a local-only Rust secrets manager with two v1 deliverables: Nullwarden Core and Nullwarden CLI. The repository contains canonical product, architecture, security, engineering and governance documents; the nine-stage ICM; v1 phase plans; adapted skills; shared context routers; a System Map; and a documentation integrity checker/workflow.
 
-## Confirmed vs proposed
+## Product decisions
 
-Confirmed from the user's request: product identity, Rust, Core + CLI, local-only v1, secret-management purpose, detailed documentation/ICM and phase plans.
+User-confirmed: Nullwarden, Rust, Core + CLI, local-only v1, and management of environment variables, API keys, credentials and sensitive application configuration.
 
-Not independently confirmed: profiles, exact commands, dotenv import, run/process injection, recovery model, KDF/cipher, persisted file format, platform support and data limits. The repository records these as open decisions/proposals.
+Not independently approved: profiles, specific CRUD/reveal commands, process injection, dotenv import, recovery semantics, KDF/cipher, persisted file format and supported platforms. They remain proposals/open decisions. ADR-0003 and ADR-0004 remain Proposed.
 
-ADR-0001 (local-only) and ADR-0002 (Core/CLI split) reflect the explicit user instruction. ADR-0003 (crypto) and ADR-0004 (snapshot persistence) remain Proposed.
+## Verification
 
-## Delivered paths
+GitHub Actions run [51311717962](https://github.com/jelome265/nullwarden/actions/runs/51311717962) succeeded on the evidence-record revision:
+- 5/5 unit tests passed;
+- 115 required repository paths present;
+- 133 Markdown files scanned and 51 local references checked;
+- 9 ICM stages, 9 phases, map inventory 8/6/4.
 
-- Root: README, CLAUDE, AGENTS, CONTEXT, CONTRIBUTING, SECURITY, .gitignore; existing MIT LICENSE retained.
-- docs/: product, architecture, security, engineering, governance, ADR and external reference corpus.
-- workspaces/: nine-stage engineering ICM, shared context routes, stage contexts/templates/output artifacts.
-- skills/: security engineering, offensive security, engineering review and context loading.
-- v1/: phases 00–08 with PLAN, CONTEXT, references and output directories.
-- map/: schema, object/process/effect indexes and cards, with planned elements marked ghost.
-- scripts/ci/: standard-library checker and unit tests.
+The checker verifies required structure and local Markdown destinations only. It does not check external URL reachability, heading anchors, full CommonMark semantics, independent authority or cold-start usability.
 
-## Verification and limitations
+## Independent review state
 
-Five checker unit tests passed in an isolated local checkout. The GitHub tree inventory found all 114 required ICM/product paths at the checked candidate. Three incorrect map relative paths were found and repaired. The MIT license was preserved.
+The implementation author performed a second-pass semantic review and corrected identified documentation contradictions. That review is explicitly non-independent. No separate reviewer has reviewed the exact candidate and no fresh agent has completed a cold-start task. Phase 00 remains IN PROGRESS.
 
-Not evidenced: full-repository checker execution from a clean local checkout, fresh-agent cold start, independent semantic audit, product build/tests, crypto benchmarks/vectors, filesystem/platform tests, dependency/advisory/secret/SAST scanners and penetration testing.
+## Runtime status
 
-No Rust workspace or executable Core/CLI exists yet. NW-SEC-001 through NW-SEC-010 are documented requirements, not verified runtime controls.
+No Core/CLI implementation exists. NW-SEC-001 through NW-SEC-010 are design controls, not verified runtime controls. No cryptographic correctness, performance, portability or production-security claim is made.
 
-## Outstanding Phase 00 actions
+## Remaining Phase 00 actions
 
-1. Run the checker and tests from a clean full checkout.
-2. Complete a bounded fresh-agent context-loading task.
-3. Obtain independent audit of the ICM, docs authority, product scope and map.
-4. Remediate findings and re-audit implementation/document changes.
-5. Verify the exact final Phase 00 revision and update phase status only after evidence and human review.
-
-## Human decisions and approvals
-
-The user explicitly authorized direct main pushes and confirmed the v1 boundaries. No separate approval is claimed for proposed CLI behaviors, cryptographic algorithm/parameters, persistence format, recovery model or platform support. No independent reviewer or release approver is claimed.
+1. Obtain a Stage 06 review from a person/agent other than the implementation author.
+2. Have a fresh agent complete a bounded task using only root/workspace/stage routing.
+3. Remediate findings, re-audit changed material and verify the final revision.
+4. Mark Phase 00 complete only after the independent evidence and required human acceptance.
 
 ## Next phase
 
-After Phase 00 is independently reviewed and accepted, execute Phase 01: create the minimal two-package Rust workspace (Core and CLI), select/pin the toolchain, strict lint policy, dependency policy and CI gates. Phase 02 then completes cryptographic research and benchmarks before any persisted vault format is frozen.
+After Phase 00 is independently reviewed and accepted, Phase 01 establishes the minimal two-package Rust workspace, pinned toolchain, strict lint policy, dependency policy and product CI. Phase 02 researches and benchmarks cryptography before persisted vault-format freeze.
 
-This handoff is a documentation/tooling delivery, not a product release.
+This delivery is documentation/tooling only, not a product release.
