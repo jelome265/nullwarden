@@ -119,20 +119,33 @@ class ImplementationCommitFilteringTests(unittest.TestCase):
         self.git("commit", "-qm", message)
         return self.git("rev-parse", "HEAD")
 
-    def test_evidence_commit_after_candidate_is_not_an_implementation_contributor(self) -> None:
+    def test_evidence_commits_before_candidate_are_not_implementation_contributors(self) -> None:
+        manifest_path = self.root / "workspaces/nullwarden-engineering/runs/icm-review/run.json"
+        manifest_path.parent.mkdir(parents=True)
+        manifest_path.write_text("{}\n", encoding="utf-8")
+        self.git("add", "--all")
+        self.git("commit", "-qm", "initialize run manifest")
+        genesis = self.git("rev-parse", "HEAD")
+
+        report = self.root / "workspaces/nullwarden-engineering/stages/01-select/output/icm-review-01-select.md"
+        report.parent.mkdir(parents=True)
+        report.write_text("Run ID: icm-review\n", encoding="utf-8")
+        self.git("add", "--all")
+        subprocess.run(
+            ["git", "-c", "user.name=Auditor", "-c", "user.email=auditor@example.invalid",
+             "commit", "-qm", "record selection evidence"],
+            cwd=self.root, check=True, capture_output=True, text=True,
+        )
+        evidence = self.git("rev-parse", "HEAD")
+
         source = self.root / "src" / "implementation.py"
         source.parent.mkdir()
         source.write_text("VALUE = 1\n", encoding="utf-8")
         candidate = self.commit("implement feature")
-        report = self.root / "workspaces/nullwarden-engineering/stages/06-audit/output/icm-review-01.md"
-        report.parent.mkdir(parents=True)
-        report.write_text("Run ID: icm-review\n", encoding="utf-8")
-        (self.root / "workspaces/nullwarden-engineering/runs/icm-review").mkdir(parents=True)
-        (self.root / "workspaces/nullwarden-engineering/runs/icm-review/run.json").write_text("{}\n", encoding="utf-8")
-        evidence_commit = self.commit("record audit evidence")
         commits = [
+            {"sha": genesis, "author": {"login": "implementer"}, "committer": {"login": "implementer"}},
+            {"sha": evidence, "author": {"login": "independent-reviewer"}, "committer": {"login": "independent-reviewer"}},
             {"sha": candidate, "author": {"login": "implementer"}, "committer": {"login": "implementer"}},
-            {"sha": evidence_commit, "author": {"login": "auditor"}, "committer": {"login": "auditor"}},
         ]
         manifest = {
             "run_id": "icm-review", "candidate_sha": candidate,
