@@ -7,7 +7,7 @@
   "created_by": "jelome265",
   "security_relevant": true,
   "state": "in_progress",
-  "current_stage": "03-investigate",
+  "current_stage": "04-plan",
   "candidate_sha": null,
   "events": [
     {
@@ -32,6 +32,28 @@
           "stage": "01-select",
           "artifact": "workspaces/nullwarden-engineering/stages/01-select/output/icm-enforcement-20261223-01-select.md",
           "sha256": "9411ba2480677453c94a1f9045d8a5e133a6d9b6d360bf62df5ccdb8112659ad"
+        }
+      ]
+    },
+    {
+      "sequence": 3,
+      "stage": "03-investigate",
+      "artifact": "workspaces/nullwarden-engineering/stages/03-investigate/output/icm-enforcement-20261223-03-investigate.md",
+      "artifact_sha256": "5f9173a25e83a9b3910bf2b8c9989745961d3b278202c669fd7c598eb2aef39f",
+      "actor_login": "jelome265",
+      "completed_at": "2026-12-23T13:04:00+02:00",
+      "inputs": [
+        {
+          "sequence": 1,
+          "stage": "01-select",
+          "artifact": "workspaces/nullwarden-engineering/stages/01-select/output/icm-enforcement-20261223-01-select.md",
+          "sha256": "9411ba2480677453c94a1f9045d8a5e133a6d9b6d360bf62df5ccdb8112659ad"
+        },
+        {
+          "sequence": 2,
+          "stage": "02-research",
+          "artifact": "workspaces/nullwarden-engineering/stages/02-research/output/icm-enforcement-20261223-02-research.md",
+          "sha256": "85c75ddf07ac7a0129cc4f47324b9958066ff219ed818782e6db9c4bd51923d1"
         }
       ]
     }
