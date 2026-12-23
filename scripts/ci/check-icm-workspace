@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Validate Nullwarden ICM structure and local Markdown reference paths.
+
+This is repository governance tooling, not part of the Nullwarden runtime.
+It uses only the Python standard library.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+
+STAGES = (
+    ("01-select", "run-brief-template.md"),
+    ("02-research", "research-template.md"),
+    ("03-investigate", "investigation-template.md"),
+    ("04-plan", "implementation-plan-template.md"),
+    ("05-implement", "implementation-report-template.md"),
+    ("06-audit", "audit-template.md"),
+    ("07-remediate", "remediation-template.md"),
+    ("08-verify", "verification-template.md"),
+    ("09-deliver", "delivery-template.md"),
+)
+
+PHASES = (
+    "00-governance",
+    "01-rust-foundation",
+    "02-cryptographic-substrate",
+    "03-vault-format-persistence",
+    "04-core-domain",
+    "05-cli-management",
+    "06-environment-workflows",
+    "07-security-hardening",
+    "08-release-distribution",
+)
+
+REQUIRED_FILES = (
+    "README.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "CONTEXT.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "docs/README.md",
+    "docs/governance/documentation-authority.md",
+    "docs/governance/icm-reference-integrity.md",
+    "docs/security/security-control-register.md",
+    "v1/README.md",
+    "workspaces/CLAUDE.md",
+    "workspaces/nullwarden-engineering/CLAUDE.md",
+    "workspaces/nullwarden-engineering/CONTEXT.md",
+    "workspaces/nullwarden-engineering/shared/context-loading.md",
+    "workspaces/nullwarden-engineering/shared/governance-context/CONTEXT.md",
+    "workspaces/nullwarden-engineering/shared/product-context/CONTEXT.md",
+    "workspaces/nullwarden-engineering/shared/technical-context/CONTEXT.md",
+    "workspaces/nullwarden-engineering/shared/security-context/CONTEXT.md",
+    "workspaces/nullwarden-engineering/shared/phase-context/CONTEXT.md",
+    "workspaces/nullwarden-engineering/shared/external-context/CONTEXT.md",
+    "skills/security-engineering/SKILL.md",
+    "skills/offensive-security/SKILL.md",
+    "skills/engineering-review/SKILL.md",
+    "skills/context-loading/SKILL.md",
+    "map/CLAUDE.md",
+    "map/CONTEXT.md",
+    "map/_meta/schema.md",
+    "map/objects/CONTEXT.md",
+    "map/objects/_index.md",
+    "map/processes/CONTEXT.md",
+    "map/processes/_index.md",
+    "map/effects/CONTEXT.md",
+    "map/effects/_index.md",
+)
+
+LINK_RE = re.compile(r'!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+[^)]*)?\)')
+REFERENCE_RE = re.compile(r'^\s{0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)')
+
+
+def strip_fenced_blocks(source: str) -> str:
+    """Remove fenced code blocks so illustrative links are not treated as navigation."""
+    output: list[str] = []
+    fence_char: str | None = None
+    fence_size = 0
+    for line in source.splitlines():
+        candidate = line.lstrip()
+        marker = None
+        for char in ("~", chr(96)):
+            if candidate.startswith(char * 3):
+                marker = char
+                break
+        if fence_char is None:
+            if marker is not None:
+                fence_char = marker
+                fence_size = len(candidate) - len(candidate.lstrip(marker))
+                continue
+            output.append(line)
+            continue
+        if marker == fence_char and len(candidate) - len(candidate.lstrip(marker)) >= fence_size:
+            fence_char = None
+            fence_size = 0
+    return "\n".join(output)
+
+
+def markdown_destinations(source: str) -> list[str]:
+    """Return inline and reference-definition destinations outside fenced code."""
+    visible = strip_fenced_blocks(source)
+    destinations = [match.group(1) for match in LINK_RE.finditer(visible)]
+    for line in visible.splitlines():
+        match = REFERENCE_RE.match(line)
+        if match:
+            destinations.append(match.group(1))
+    return [item[1:-1] if item.startswith("<") and item.endswith(">") else item
+            for item in destinations]
+
+
+def markdown_files(root: Path) -> list[Path]:
+    return sorted(path for path in root.rglob("*.md")
+                  if ".git" not in path.parts and path.is_file())
+
+
+def check_links(root: Path) -> tuple[list[str], int]:
+    errors: list[str] = []
+    checked = 0
+    for source_file in markdown_files(root):
+        try:
+            source = source_file.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{source_file.relative_to(root)}: cannot read Markdown: {exc}")
+            continue
+        for destination in markdown_destinations(source):
+            checked += 1
+            parsed = urlsplit(destination)
+            if parsed.scheme or destination.startswith("//"):
+                continue
+            raw_path = unquote(parsed.path).replace("\\", "/")
+            target = (source_file.parent / raw_path).resolve() if raw_path else source_file.resolve()
+            try:
+                target.relative_to(root.resolve())
+            except ValueError:
+                errors.append(
+                    f"{source_file.relative_to(root)}: reference escapes repository: {destination}"
+                )
+                continue
+            if not target.exists():
+                errors.append(
+                    f"{source_file.relative_to(root)}: missing reference: {destination}"
+                )
+    return errors, checked
+
+
+def check_structure(root: Path) -> list[str]:
+    errors: list[str] = []
+    required = list(REQUIRED_FILES)
+
+    for stage_name, reference_name in STAGES:
+        base = Path("workspaces/nullwarden-engineering/stages") / stage_name
+        required.extend((
+            str(base / "CONTEXT.md"),
+            str(base / "references" / reference_name),
+            str(base / "output" / ".gitkeep"),
+        ))
+
+    for phase in PHASES:
+        base = Path("v1") / phase
+        required.extend((
+            str(base / "PLAN.md"),
+            str(base / "CONTEXT.md"),
+            str(base / "references" / "CONTEXT.md"),
+            str(base / "output" / ".gitkeep"),
+        ))
+
+    object_cards = (
+        "vault.md", "profile.md", "secret.md", "passphrase-key.md",
+        "encrypted-envelope.md", "local-vault-file.md", "cli-process.md",
+        "child-process-environment.md",
+    )
+    process_cards = (
+        "initialize-vault.md", "unlock-read-vault.md", "mutate-vault.md",
+        "reveal-secret.md", "run-child-process.md", "import-dotenv.md",
+    )
+    effect_cards = (
+        "crypto-change.md", "vault-format-change.md",
+        "process-environment-change.md", "persistence-change.md",
+    )
+    required.extend(str(Path("map/objects") / name) for name in object_cards)
+    required.extend(str(Path("map/processes") / name) for name in process_cards)
+    required.extend(str(Path("map/effects") / name) for name in effect_cards)
+
+    for relative in required:
+        if not (root / relative).is_file():
+            errors.append(f"required ICM/product path missing: {relative}")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2],
+        help="Repository root (defaults to this script's repository).",
+    )
+    parser.add_argument(
+        "--links-only", action="store_true",
+        help="Check Markdown link paths only; useful for isolated tests.",
+    )
+    parser.add_argument(
+        "--inventory", action="store_true",
+        help="Print Markdown and ICM inventory after validation.",
+    )
+    args = parser.parse_args()
+    root = args.root.resolve()
+
+    if not root.is_dir():
+        print(f"ERROR: repository root does not exist: {root}", file=sys.stderr)
+        return 2
+
+    errors: list[str] = []
+    if not args.links_only:
+        errors.extend(check_structure(root))
+    link_errors, checked_links = check_links(root)
+    errors.extend(link_errors)
+
+    if errors:
+        for error in errors:
+            print(f"FAIL: {error}", file=sys.stderr)
+        print(f"ICM/reference check failed: {len(errors)} error(s), {checked_links} link(s) inspected.")
+        return 1
+
+    if args.inventory:
+        print(f"Markdown files: {len(markdown_files(root))}")
+        print(f"ICM stages: {len(STAGES)}")
+        print(f"V1 phases: {len(PHASES)}")
+        print(f"Map objects/processes/effects: {8}/{6}/{4}")
+    print(f"ICM/reference check passed: {checked_links} Markdown reference(s) inspected.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

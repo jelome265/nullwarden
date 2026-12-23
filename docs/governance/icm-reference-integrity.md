@@ -36,7 +36,9 @@ When code and documentation disagree:
 
 ## 5. Automation
 
-A mechanical checker should validate required ICM paths and Markdown references. The checker is not an authority engine and cannot decide whether a resolved link is semantically correct. The engineering-review skill and Stage 06 must perform semantic review.
+`scripts/ci/check-icm-workspace` is the standard-library Python checker. It validates the required root/workspace/stage/phase/map paths and local Markdown reference paths. Run it from any working directory with `python3 scripts/ci/check-icm-workspace --inventory`. Use `--links-only` for isolated link-checker tests. The companion tests are in `scripts/ci/tests/test_check_icm_workspace.py` and run with `python3 -m unittest discover -s scripts/ci/tests`.
+
+The checker is mechanical. It does not decide whether a resolved link is semantically correct, whether a router loads sufficient context, or whether an implementation claim is true. The engineering-review skill and Stage 06 must perform semantic review.
 
 ## 6. Repair rules
 
