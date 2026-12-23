@@ -1,0 +1,57 @@
+name: ICM candidate CI
+
+# This workflow intentionally runs PR-controlled tests/build commands. It is
+# untrusted, has no secrets/write permissions, and is not an integration gate.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: icm-candidate-\${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  candidate-ci:
+    name: ICM candidate / Untrusted CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out PR candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run candidate governance tests (untrusted)
+        run: python3 -m unittest discover -s scripts/ci/tests -v
+      - name: Validate candidate documentation/ICM structure (untrusted)
+        run: python3 scripts/ci/check-icm-workspace --inventory
+      - name: Run Rust gates when product code changes
+        shell: bash
+        env:
+          PR_BASE_SHA: \${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only "$PR_BASE_SHA...$PR_HEAD_SHA")"
+          if ! grep -Eq '(^Cargo\.toml$|^apps/|^crates/|\.rs$)' <<<"$changed"; then
+            echo "No Rust product files changed; Rust workspace gates are not applicable."
+            exit 0
+          fi
+          if [ ! -f Cargo.toml ]; then
+            echo "Rust implementation changed without a workspace Cargo.toml." >&2
+            exit 1
+          fi
+          if [ ! -f rust-toolchain.toml ] && [ ! -f rust-toolchain ]; then
+            echo "Rust workspace must pin its toolchain." >&2
+            exit 1
+          fi
+          rustup show active-toolchain
+          cargo fmt --all -- --check
+          cargo check --workspace --all-targets
+          cargo test --workspace --all-targets
+          cargo clippy --workspace --all-targets -- -D warnings
