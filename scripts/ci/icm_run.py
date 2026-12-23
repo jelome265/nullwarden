@@ -465,3 +465,169 @@ def command_complete(args: argparse.Namespace) -> int:
         if candidate == manifest["base_sha"]:
             fail("Stage 05 candidate must include implementation changes after base_sha")
         require_non_evidence_change(root, manifest["base_sha"], candidate, manifest["run_id"])
+    elif args.stage == "06-audit":
+        candidate = candidate or current_candidate
+        reviewer_login = args.reviewer_login or args.actor_login
+        if not candidate or candidate != current_candidate:
+            fail("Stage 06 must audit the exact current candidate SHA")
+        implementation_authors = {
+            event.get("actor_login", "").lower() for event in events
+            if event.get("stage") == "05-implement"
+        }
+        implementation_authors.update(
+            event.get("actor_login", "").lower() for event in events
+            if event.get("stage") == "07-remediate" and event.get("implementation_changed") is True
+        )
+        if reviewer_login.lower() in implementation_authors:
+            fail("Stage 06 requires an independent reviewer who did not author implementation changes")
+        if reviewer_login.lower() != args.actor_login.lower():
+            fail("reviewer_login must match the authenticated stage actor declaration")
+    elif args.stage == "07-remediate":
+        if args.implementation_changed not in ("yes", "no"):
+            fail("Stage 07 requires --implementation-changed yes|no")
+        implementation_changed = args.implementation_changed == "yes"
+        if implementation_changed:
+            if not candidate or not is_commit(root, candidate):
+                fail("code-changing remediation requires --candidate-sha for the new commit")
+            if candidate == current_candidate:
+                fail("code-changing remediation must advance to a different candidate SHA")
+            if not is_ancestor(root, manifest["base_sha"], candidate):
+                fail("remediation candidate must descend from base_sha")
+            require_non_evidence_change(root, manifest["base_sha"], candidate, manifest["run_id"])
+        else:
+            candidate = current_candidate
+            if args.candidate_sha and args.candidate_sha != current_candidate:
+                fail("non-code-changing remediation must preserve candidate SHA")
+    elif args.stage == "08-verify":
+        candidate = candidate or current_candidate
+        result = args.result
+        if result not in ("pass", "fail"):
+            fail("Stage 08 requires --result pass|fail")
+        if candidate != current_candidate:
+            fail("Stage 08 must verify the current candidate SHA")
+        latest_audit = next((e for e in reversed(events) if e.get("stage") == "06-audit"), None)
+        if not latest_audit or latest_audit.get("candidate_sha") != candidate:
+            fail("Stage 08 requires a Stage 06 audit of the exact candidate after the latest code change")
+        if events[-1]["stage"] != "07-remediate" or events[-1].get("implementation_changed"):
+            fail("Stage 08 must follow a no-code-change Stage 07 disposition")
+    elif args.stage == "09-deliver":
+        candidate = candidate or current_candidate
+        if candidate != current_candidate or not events or events[-1].get("stage") != "08-verify" or events[-1].get("result") != "pass":
+            fail("Stage 09 requires a passing Stage 08 report for the current candidate SHA")
+
+    if args.stage in ("05-implement", "06-audit", "07-remediate", "08-verify", "09-deliver"):
+        if not candidate or not is_commit(root, candidate):
+            fail(f"{args.stage} requires a valid candidate SHA")
+        if not is_ancestor(root, candidate, git(root, "rev-parse", "HEAD")):
+            fail("candidate SHA must be an ancestor of the current HEAD")
+
+    artifact_path, artifact_hash = validate_report(
+        root, manifest["run_id"], args.stage, args.artifact, candidate, reviewer_login,
+        source_candidate_sha if args.stage == "07-remediate" else None,
+    )
+    previous_inputs = [
+        {"sequence": event["sequence"], "stage": event["stage"],
+         "artifact": event["artifact"], "sha256": event["artifact_sha256"]}
+        for event in events
+    ]
+    event: dict[str, Any] = {
+        "sequence": len(events) + 1,
+        "stage": args.stage,
+        "artifact": artifact_path.relative_to(root).as_posix(),
+        "artifact_sha256": artifact_hash,
+        "actor_login": args.actor_login,
+        "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "inputs": previous_inputs,
+    }
+    if args.stage in ("05-implement", "06-audit", "07-remediate", "08-verify", "09-deliver"):
+        event["candidate_sha"] = candidate
+    if args.stage == "06-audit":
+        event["reviewer_login"] = reviewer_login
+    if args.stage == "07-remediate":
+        event["implementation_changed"] = implementation_changed
+        event["source_candidate_sha"] = source_candidate_sha
+    if args.stage == "08-verify":
+        event["result"] = result
+    events.append(event)
+    manifest["events"] = events
+    manifest["candidate_sha"] = candidate if args.stage in (
+        "05-implement", "06-audit", "07-remediate", "08-verify", "09-deliver"
+    ) else current_candidate
+    manifest["state"] = expected_state(events)
+    manifest["current_stage"] = expected_next(events)
+
+    post_errors = validate_manifest(root, manifest, path)
+    if post_errors:
+        fail("transition rejected:\n- " + "\n- ".join(post_errors))
+    write_manifest(path, manifest)
+    print(f"Completed {args.stage}: {args.artifact}")
+    print(f"Next stage: {manifest['current_stage'] or 'ready for integration'}")
+    if args.stage == "09-deliver":
+        print("Run is ready for integration checks; this is not merge approval.")
+    return 0
+
+
+def command_validate(args: argparse.Namespace) -> int:
+    root = args.root.resolve()
+    manifest, _ = read_manifest(root, args.manifest)
+    errors = validate_manifest(
+        root, manifest, args.manifest.resolve(), integration=args.integration,
+        expected_head=args.head_sha,
+    )
+    if errors:
+        for error in errors:
+            print(f"BLOCKED: {error}", file=sys.stderr)
+        return 1
+    print(f"PASS: ICM run {manifest['run_id']} ({manifest['state']})")
+    if args.integration:
+        print(f"PASS: all stage evidence is bound to candidate SHA {manifest['candidate_sha']}")
+    else:
+        print(f"Next stage: {manifest['current_stage'] or 'ready for integration'}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    init_parser = subparsers.add_parser("init", help="create a run at Stage 01")
+    init_parser.add_argument("--run-id", required=True)
+    init_parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", "jelome265/nullwarden"))
+    init_parser.add_argument("--base-ref", default="main", choices=("main",))
+    init_parser.add_argument("--base-sha")
+    init_parser.add_argument("--actor-login", required=True)
+    init_parser.add_argument("--security-relevant", required=True, choices=("yes", "no"))
+    init_parser.set_defaults(handler=command_init)
+
+    complete_parser = subparsers.add_parser("complete", help="complete the current stage")
+    complete_parser.add_argument("--manifest", type=Path, required=True)
+    complete_parser.add_argument("--stage", required=True, choices=STAGES)
+    complete_parser.add_argument("--artifact", required=True)
+    complete_parser.add_argument("--actor-login", required=True)
+    complete_parser.add_argument("--candidate-sha")
+    complete_parser.add_argument("--reviewer-login")
+    complete_parser.add_argument("--implementation-changed", choices=("yes", "no"))
+    complete_parser.add_argument("--result", choices=("pass", "fail"))
+    complete_parser.set_defaults(handler=command_complete)
+
+    validate_parser = subparsers.add_parser("validate", help="validate transition history and evidence")
+    validate_parser.add_argument("--manifest", type=Path, required=True)
+    validate_parser.add_argument("--integration", action="store_true")
+    validate_parser.add_argument("--head-sha")
+    validate_parser.set_defaults(handler=command_validate)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.handler(args)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
