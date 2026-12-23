@@ -21,11 +21,12 @@ class PullRequestReviewTests(unittest.TestCase):
             "pull_request": {
                 "number": 12,
                 "head": {"sha": "a" * 40},
-                "base": {"ref": "main"},
+                "base": {"ref": "main", "sha": "d" * 40},
                 "user": {"login": "implementer"},
             }
         }
         self.manifest = {
+            "base_sha": "d" * 40,
             "candidate_sha": "b" * 40,
             "events": [{"stage": "06-audit", "reviewer_login": "independent-reviewer",
                          "candidate_sha": "b" * 40}],
