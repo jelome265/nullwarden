@@ -314,6 +314,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not isinstance(current_pull_request, dict):
             raise RuntimeError("GitHub API returned an invalid current pull request")
+        current_head = current_pull_request.get("head")
+        if not isinstance(current_head, dict) or not isinstance(current_head.get("sha"), str):
+            raise RuntimeError("GitHub API did not return the current PR head SHA")
+        checkout = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=Path.cwd(),
+            check=False, capture_output=True, text=True,
+        )
+        if checkout.returncode != 0 or checkout.stdout.strip() != current_head["sha"]:
+            raise RuntimeError("checked-out PR revision is stale; refusing to evaluate review approval")
         event["pull_request"] = current_pull_request
         reviews = paged_get(api_base, f"repos/{repo}/pulls/{number}/reviews", token)
         commits = paged_get(api_base, f"repos/{repo}/pulls/{number}/commits", token)
