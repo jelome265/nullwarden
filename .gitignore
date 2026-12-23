@@ -1,0 +1,27 @@
+# Local encrypted vaults and temporary artifacts
+*.nullwarden
+*.nw-vault
+.nullwarden/
+.nullwarden-*
+*.nw-tmp
+
+# Plaintext secrets and local configuration
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+secrets.local
+secrets.local.*
+
+# Rust build outputs
+/target/
+**/target/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
