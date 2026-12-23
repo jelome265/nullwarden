@@ -89,11 +89,17 @@ def evaluate_review(
             errors.append("latest Stage 06 audit does not cover the final candidate SHA")
 
     contributors = {pr_author} if pr_author else set()
-    for commit in commits:
+    if not commits:
+        errors.append("pull request commit list is empty; contributor independence cannot be established")
+    for index, commit in enumerate(commits, start=1):
         for identity_key in ("author", "committer"):
             identity = commit.get(identity_key)
-            if isinstance(identity, dict) and isinstance(identity.get("login"), str):
-                contributors.add(identity["login"].lower())
+            if not isinstance(identity, dict) or not isinstance(identity.get("login"), str) or not identity["login"]:
+                errors.append(
+                    f"commit {index} has no resolvable GitHub {identity_key}; cannot prove reviewer independence"
+                )
+                continue
+            contributors.add(identity["login"].lower())
 
     latest_by_reviewer: dict[str, dict[str, Any]] = {}
     for review in reviews:
