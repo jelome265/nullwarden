@@ -218,7 +218,8 @@ def evaluate_review(
         head_sha = head["sha"]
     if not isinstance(base, dict) or base.get("ref") != "main":
         errors.append("integration reviews are accepted only for pull requests targeting main")
-    pr_author = author.get("login", "").lower() if isinstance(author, dict) else ""
+    author_login = author.get("login") if isinstance(author, dict) else None
+    pr_author = author_login.lower() if isinstance(author_login, str) else ""
     expected_audit = next(
         (entry for entry in reversed(manifest.get("events", []))
          if isinstance(entry, dict) and entry.get("stage") == "06-audit"),
@@ -250,7 +251,8 @@ def evaluate_review(
     latest_by_reviewer: dict[str, dict[str, Any]] = {}
     for review in reviews:
         user = review.get("user")
-        login = user.get("login", "").lower() if isinstance(user, dict) else ""
+        review_login = user.get("login") if isinstance(user, dict) else None
+        login = review_login.lower() if isinstance(review_login, str) else ""
         submitted_at = review.get("submitted_at")
         if not login or not submitted_at:
             continue
