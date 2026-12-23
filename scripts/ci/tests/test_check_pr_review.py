@@ -80,6 +80,10 @@ class PullRequestReviewTests(unittest.TestCase):
     def test_reviewer_without_write_permission_is_rejected(self) -> None:
         self.assertTrue(any("write, maintain or admin" in error for error in self.evaluate("read")))
 
+    def test_unresolved_commit_identity_fails_closed(self) -> None:
+        self.commits[0]["author"] = None
+        self.assertTrue(any("no resolvable GitHub author" in error for error in self.evaluate()))
+
     def test_latest_review_per_user_controls(self) -> None:
         self.reviews.append({
             "user": {"login": "independent-reviewer", "type": "User"},
