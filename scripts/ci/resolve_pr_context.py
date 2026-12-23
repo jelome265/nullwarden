@@ -41,11 +41,10 @@ def main() -> int:
             raise RuntimeError("pull request is unavailable or not open")
         base = pull.get("base")
         head = pull.get("head")
-        head_repo = head.get("repo") if isinstance(head, dict) else None
+        # Fork PR refs are fetched from the base repository; source content is
+        # data-only and is never executed by the trusted workflow.
         if not isinstance(base, dict) or base.get("ref") != "main":
             raise RuntimeError("ICM integration accepts only pull requests targeting main")
-        if not isinstance(head_repo, dict) or head_repo.get("full_name") != repo:
-            raise RuntimeError("trusted ICM currently requires a same-repository pull request")
         values = {
             "number": pull.get("number"),
             "base_sha": base.get("sha"),

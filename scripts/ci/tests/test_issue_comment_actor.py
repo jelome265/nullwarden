@@ -46,7 +46,7 @@ class IssueCommentActorTests(unittest.TestCase):
         output = io.StringIO()
         with patch.dict(os.environ, self.environment, clear=False):
             with patch.object(module, "api_get", side_effect=api_responses):
-                with contextlib.redirect_stdout(output):
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
                     return module.main(["--event", str(self.event_path)]), output.getvalue()
 
     def test_authorized_writer_can_request_recheck(self) -> None:

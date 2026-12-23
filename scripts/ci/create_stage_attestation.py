@@ -107,9 +107,8 @@ def main() -> int:
             fail("ICM attestations are accepted only for pull requests targeting main")
         if not isinstance(head, dict) or head.get("sha") != checkout_sha:
             fail("PR head changed during attestation; restart against the current head")
-        head_repo = head.get("repo")
-        if not isinstance(head_repo, dict) or head_repo.get("full_name") != repo:
-            fail("ICM attestations currently require a same-repository pull request")
+        # Fork PR commits are resolved through the base repository PR head ref;
+        # no PR-controlled code is executed in this trusted workflow.
         if (not isinstance(author, dict) or not isinstance(author.get("id"), int)
                 or not isinstance(base.get("sha"), str)):
             fail("PR author or base identity is unavailable")

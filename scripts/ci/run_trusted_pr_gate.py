@@ -106,9 +106,8 @@ def main() -> int:
             raise RuntimeError("live PR base branch/SHA differs from the resolved candidate context")
         if not isinstance(head, dict) or head.get("sha") != args.head_sha:
             raise RuntimeError("live PR head changed before trusted validation")
-        head_repo = head.get("repo")
-        if not isinstance(head_repo, dict) or head_repo.get("full_name") != repo:
-            raise RuntimeError("trusted ICM integration currently requires a same-repository PR")
+        # Fork PR contents remain data-only; the trusted gate executes no
+        # command or dependency from the candidate checkout.
         checkout = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=candidate,
             check=False, capture_output=True, text=True,
