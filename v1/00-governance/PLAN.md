@@ -30,7 +30,7 @@
 
 ## Non-goals
 
-No Rust Core/CLI product implementation, cryptographic dependency selection, vault-format serialization, CI delivery workflow or release packaging. Those belong to later phases.
+No Rust Core/CLI product implementation, cryptographic dependency selection, vault-format serialization, product CI/build workflow or release packaging. A narrowly scoped documentation-only integrity workflow is included to execute the Phase 00 checker on clean GitHub runners; it does not build or release product code.
 
 ## Current progress
 
