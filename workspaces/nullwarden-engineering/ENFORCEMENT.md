@@ -58,7 +58,7 @@ Each successful transition records the artifact path, SHA-256, actor declaration
 1. Complete Stages 01–04 and commit their reports and manifest.
 2. Implement the approved change and commit it. This is the Stage 05 candidate SHA.
 3. Write the Stage 05 implementation report in a later commit, explicitly naming that candidate SHA, then complete Stage 05 with `--candidate-sha <sha>`.
-4. Stage 06 audits that exact candidate. Its reviewer must differ from every recorded implementation author.
+4. Stage 06 audits that exact candidate. Its reviewer must differ from every implementation author/committer in the base-to-candidate history. Commits that contain only the current run's manifest or run-prefixed Stage output reports are treated as evidence commits, not implementation contributions; a commit mixing evidence with other changes remains an implementation contribution.
 5. If Stage 07 changes source or tests, commit the fix and complete Stage 07 with `--implementation-changed yes --candidate-sha <new-sha>`. The next transition is Stage 06; the new candidate must be audited again.
 6. If Stage 07 makes no implementation change, use `--implementation-changed no`; the candidate remains unchanged.
 7. Stage 08 must verify the latest audited candidate and record `--result pass` or `--result fail`. Failure routes back to Stage 07.
@@ -73,7 +73,7 @@ The `.github/workflows/icm-integration.yml` workflow runs on PR creation/update 
 | Check name | Purpose |
 |---|---|
 | `ICM / State and evidence` | Replays the nine-stage state machine, verifies all report hashes and handoffs, and checks exact candidate revision/no later source changes |
-| `ICM / Independent human review` | Requires the Stage 06 auditor to submit an actual GitHub `APPROVED` review on the exact current PR head; reviewer must be a human GitHub user, not the PR author or any commit contributor, and must have write/maintain/admin permission |
+| `ICM / Independent human review` | Requires the Stage 06 auditor to submit an actual GitHub `APPROVED` review on the exact current PR head; reviewer must be a human GitHub user, not the PR author or any contributor to implementation commits through the final candidate, and must have write/maintain/admin permission. The Stage 05/07 actor must match the GitHub identity on the final candidate commit. |
 | `ICM / Relevant implementation CI` | Runs `cargo fmt`, `cargo check`, `cargo test` and `cargo clippy` when Rust product files change; requires a pinned Rust toolchain |
 
 The existing Documentation integrity workflow remains an additional structure/link check. It is not semantic engineering evidence.
@@ -120,6 +120,6 @@ Do not use the implementation author as a review substitute. A reviewer must be 
 - Local `--actor-login` is a declaration, not cryptographic identity proof. The human review gate independently binds the Stage 06 auditor to GitHub.
 - GitHub review is checked against the exact current PR head. Approval of an earlier commit is stale.
 - Branch protection is the server-side barrier. Without it, users with direct push rights can bypass PR checks.
-- Hashes prove report bytes have not changed since they were recorded; they do not prove report claims are true.
+- Hashes prove report bytes have not changed since they were recorded; append-only Git history prevents a later manifest commit from rewriting previously recorded events. Neither proves report claims are true.
 - The workflow cannot prove an agent's hidden reasoning or prevent dishonest reporting. It rejects missing/inconsistent evidence and requires a separate human reviewer before integration.
 - Rust CI is conditional until Rust product packages exist. Phase 01 must add the additional dependency, licence, secret, SAST and supply-chain checks specified by its plan; later phases add fuzz and platform tests.
