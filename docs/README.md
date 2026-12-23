@@ -1,72 +1,62 @@
 # Canonical documentation index
 
-This directory is the authority for Nullwarden product, architecture, security, engineering, and governance decisions. It defines intended system behavior; implementation status is established only by source code and revision-bound verification evidence.
+This directory is the authority for Nullwarden product, architecture, security, engineering, and governance decisions. It describes intended behavior; implementation status requires source code and revision-bound evidence.
 
 ## Source-of-truth hierarchy
 
-When documents disagree, resolve the conflict in this order:
-
-1. Applicable law or binding security requirement, if a relevant jurisdiction or obligation is actually in scope.
-2. Current primary specification for a cryptographic primitive, protocol, operating-system API, or dependency.
-3. Approved product decision and v1 scope.
-4. Security architecture, cryptography/key-management, and threat-model contracts.
-5. System architecture, data model, file-format, and CLI contracts.
-6. Testing, dependency, release, and operations contracts.
-7. Accepted architecture decision records (ADRs).
+1. Applicable law or binding security requirement, if relevant.
+2. Current primary specification for a cryptographic primitive, protocol, operating-system API or dependency.
+3. Approved product decisions and the user-confirmed v1 boundary.
+4. Security architecture, cryptography/key-management and threat-model contracts.
+5. System architecture, data model, file-format and CLI contracts.
+6. Testing, dependency, release and operations contracts.
+7. Accepted architecture decision records.
 8. ICM routing/context documents.
-9. Implementation convenience, comments, and informal discussion.
+9. Implementation convenience, comments and informal discussion.
 
-A higher-ranked source wins only for the subject it governs. External specifications do not independently decide product scope. An ADR cannot override an applicable security requirement. A test or implementation cannot silently weaken a governing contract.
+A source governs only its own subject. External specifications do not decide product scope. An ADR cannot override security requirements. Code or tests cannot silently weaken a governing contract.
 
 ## Canonical documents
 
-| Subject | Canonical location | Authority |
+| Subject | Location | Authority |
 |---|---|---|
-| Product definition | product/product-definition.md | Product intent and user/job hypotheses |
-| Open product/architecture decisions | product/open-decisions.md | Confirmed boundaries, proposals and human decisions |
-| V1 scope | product/v1-scope.md | User-decided boundaries and proposed capability set |
-| Terminology | product/glossary.md | Shared definitions |
-| System architecture | architecture/system-architecture.md | Component and runtime boundaries |
-| Data model | architecture/data-model.md | Vault plaintext domain shape |
-| Vault file format | architecture/vault-file-format.md | Persisted encrypted envelope contract |
-| Threat model | security/threat-model.md | Assets, attackers, assumptions and residual risk |
-| Cryptography | security/cryptography-and-key-management.md | KDF, AEAD, key lifecycle and cryptographic constraints |
-| Security controls | security/security-control-register.md | Stable security-control IDs and traceability |
-| CLI exposure | security/cli-secret-exposure.md | Terminal, process and environment-variable disclosure |
-| Verification | engineering/testing-strategy.md | Test authenticity and evidence requirements |
-| Rust standards | engineering/rust-engineering-standard.md | Code quality and language policy |
-| Non-functional requirements | engineering/non-functional-requirements.md | Security, durability, performance and resource targets |
-| Errors and logging | engineering/error-and-logging.md | Failure and disclosure semantics |
-| Supply chain | engineering/dependency-and-supply-chain.md | Dependency, CI and artifact trust |
-| Documentation authority | governance/documentation-authority.md | Document ownership and change rules |
+| Product definition | product/product-definition.md | Product intent and hypotheses |
+| Open decisions | product/open-decisions.md | Confirmed boundaries, proposals and human decisions |
+| V1 scope | product/v1-scope.md | User-decided boundaries and proposed features |
+| Glossary | product/glossary.md | Shared terminology |
+| System architecture | architecture/system-architecture.md | Components and runtime boundaries |
+| Data model | architecture/data-model.md | Vault/profile/secret invariants |
+| Vault file format | architecture/vault-file-format.md | Persisted encrypted envelope |
+| Threat model | security/threat-model.md | Assets, attackers and residual risk |
+| Cryptography | security/cryptography-and-key-management.md | Proposed KDF, AEAD and key lifecycle |
+| Security controls | security/security-control-register.md | NW-SEC-001 through NW-SEC-010 |
+| CLI disclosure | security/cli-secret-exposure.md | Input/output/process environment |
+| Testing strategy | engineering/testing-strategy.md | Evidence authenticity and test gates |
+| Rust standard | engineering/rust-engineering-standard.md | Language and quality policy |
+| Non-functional requirements | engineering/non-functional-requirements.md | Security, durability, performance and bounds |
+| Errors/logging | engineering/error-and-logging.md | Failure and disclosure semantics |
+| Supply chain | engineering/dependency-and-supply-chain.md | Dependencies, CI and artifacts |
+| Documentation authority | governance/documentation-authority.md | Document ownership/change rules |
 | Reference integrity | governance/icm-reference-integrity.md | Link, routing and claim integrity |
-| External references | standards/external-references.md | Dated research and standards record |
+| ADR index | adr/README.md | Decision records and status |
+| External references | standards/external-references.md | Dated standards and research register |
 
 ## V1 plan
 
-The ordered execution contract is under [v1/](../v1/README.md). Phase documents are target-state plans until their exit evidence is produced. Phase completion must not be inferred from a checked box, a commit, or the existence of a document.
+The ordered delivery plan is in ../v1/README.md. Phase plans are target-state contracts, not implementation evidence.
 
 ## Change control
 
-Material changes to product scope, cryptographic algorithms, vault compatibility, data model, trust boundaries, CLI disclosure behavior, or release criteria require:
-
-- a bounded ICM run;
-- an updated canonical contract;
-- an ADR when the change alters a consequential design choice;
-- migration/compatibility analysis where persisted vaults are affected;
-- tests and evidence appropriate to the changed control;
-- semantic audit and explicit disposition of residual risk.
+Material changes to product scope, cryptography, vault compatibility, data model, trust boundaries, secret exposure or release criteria require a bounded ICM run, canonical contract update, ADR when consequential, compatibility/security analysis, tests and semantic audit.
 
 ## Evidence semantics
 
-Use these states consistently:
+- Proposed: under evaluation, not binding.
+- Accepted: decision recorded, not proof of implementation.
+- Implemented: source exists on the cited revision.
+- Verified: required test/inspection actually ran and evidence is recorded.
+- Released: attributable artifact passed release gates.
+- Historical: applies only to a named earlier revision/date.
+- Not evidenced: proof absent, inconclusive or not executed.
 
-- **Proposed:** an idea under evaluation; not binding.
-- **Accepted:** a documented decision; not proof of implementation.
-- **Implemented:** source exists on the cited revision.
-- **Verified:** the relevant test or inspection actually ran and its evidence is recorded.
-- **Released:** a tagged, attributable artifact passed the release gates.
-- **Historical:** accurate only for a named prior revision or date.
-- **Not evidenced:** proof is absent, inconclusive, or not executed.
-
-Never describe a contract as an implementation, a green compile as a security audit, or an unexecuted scanner as a pass.
+Never describe a contract as implementation, a green compile as security audit, or an unexecuted scanner as pass.
