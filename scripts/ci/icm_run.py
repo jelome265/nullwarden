@@ -293,10 +293,40 @@ def validate_append_only_manifest(
                     errors.append(
                         f"manifest history commit {commit_sha} contains unrelated changes: {changed}"
                     )
+            expected_candidate: str | None = None
+            for recorded_event in current_events:
+                if not isinstance(recorded_event, dict):
+                    continue
+                if recorded_event.get("stage") == "05-implement":
+                    expected_candidate = recorded_event.get("candidate_sha")
+                elif recorded_event.get("stage") == "07-remediate" and recorded_event.get("implementation_changed") is True:
+                    expected_candidate = recorded_event.get("candidate_sha")
+            if current.get("candidate_sha") != expected_candidate:
+                errors.append(f"manifest history commit {commit_sha} has inconsistent candidate_sha")
             if current.get("state") != expected_state(current_events):
                 errors.append(f"manifest history commit {commit_sha} has inconsistent state")
             if current.get("current_stage") != expected_next(current_events):
                 errors.append(f"manifest history commit {commit_sha} has inconsistent current_stage")
+
+            if len(current_events) == len(previous_events) + 1 and current_events[:-1] == previous_events:
+                new_event = current_events[-1]
+                new_artifact = new_event.get("artifact") if isinstance(new_event, dict) else None
+                expected_digest = new_event.get("artifact_sha256") if isinstance(new_event, dict) else None
+                if not isinstance(new_artifact, str) or not isinstance(expected_digest, str):
+                    errors.append(f"manifest history commit {commit_sha} lacks artifact path/digest")
+                else:
+                    artifact_at_commit = subprocess.run(
+                        ["git", "show", f"{commit_sha}:{new_artifact}"],
+                        cwd=root, check=False, capture_output=True,
+                    )
+                    if artifact_at_commit.returncode != 0:
+                        errors.append(
+                            f"stage report {new_artifact} did not exist at manifest transition commit {commit_sha}"
+                        )
+                    elif hashlib.sha256(artifact_at_commit.stdout).hexdigest() != expected_digest:
+                        errors.append(
+                            f"stage report {new_artifact} digest does not match bytes at transition commit {commit_sha}"
+                        )
         previous = current
 
     try:
