@@ -17,6 +17,8 @@ Use only the applicable exact documents. A router is a navigation aid, not an au
 
 01-select → 02-research → 03-investigate → 04-plan → 05-implement → 06-audit → 07-remediate → 08-verify → 09-deliver
 
+This is an enforced state machine, not a checklist. Read [ENFORCEMENT.md](ENFORCEMENT.md) and use `scripts/ci/icm_run.py` to initialize and complete every stage. The CLI rejects invalid transitions and missing/malformed reports. CI validates hashes, handoffs and candidate revisions; the PR review gate requires the Stage 06 auditor to approve the exact final PR head. A report or commit alone is not approval.
+
 Research always records an evidence decision. Every implementation-changing run receives an independent audit. Remediation is an explicit decision. If implementation changes during remediation, return to Stage 06 before Stage 08. A no-remediation result may proceed to verification.
 
 ## Security gate
