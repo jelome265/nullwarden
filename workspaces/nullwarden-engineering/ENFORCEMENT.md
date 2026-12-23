@@ -99,7 +99,7 @@ The protected-base workflow runs on:
 - `pull_request_target`: `opened`, `edited`, `synchronize`, `reopened`, `ready_for_review`.
 - `issue_comment`: `created`, `edited` with the exact `/icm recheck` command from an authenticated repository writer. This re-evaluates review approvals, dismissals and other review-state changes without executing PR-controlled workflow code.
 
-The `edited` event is intentional: edits to title/body/base metadata cause a fresh evaluation. Review submissions, edits and dismissals also trigger reevaluation.
+The `edited` event is intentional: edits to title/body/base metadata cause a fresh evaluation. GitHub review submissions, edits and dismissals do not trigger this privileged workflow directly; after changing review state, an authorized repository writer must comment exactly `/icm recheck` to rerun the trusted gate.
 
 | Required status check | Purpose |
 |---|---|
