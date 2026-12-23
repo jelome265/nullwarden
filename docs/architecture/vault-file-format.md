@@ -1,6 +1,6 @@
 # Proposed vault file format
 
-**Status:** Candidate format only. This is not a frozen v1 persistence contract. Its cipher/KDF depends on accepted ADR-0003; its snapshot model depends on accepted ADR-0004. Update this document after those decisions, before implementing persistent vault data.
+**Status:** Candidate format only. The underlying cryptographic construction (ADR-0003) and single-snapshot persistence model (ADR-0004) are accepted by the repository owner. This document is not a frozen v1 serialization contract. Refine and validate it before implementing persistent vault data.
 
 ## 1. Goals
 
@@ -8,7 +8,7 @@ The persisted format must provide confidentiality of every profile name, secret 
 
 ## 2. Envelope model
 
-The current proposal is a compact UTF-8 JSON envelope. The example below is illustrative only; field names, algorithms and serialization are not stable until the cryptographic and persistence ADRs are accepted. The exact field definitions must derive from versioned Rust types, not hand-written string concatenation.
+The current proposal is a compact UTF-8 JSON envelope. The example below is illustrative only; field names and serialization are not stable until the format contract is finalized. The accepted cryptographic construction is Argon2id v1.3 with XChaCha20-Poly1305; the exact dependency versions and KDF profile remain subject to Phase 02 evidence. The exact field definitions must derive from versioned Rust types, not hand-written string concatenation.
 
 ~~~json
 {
@@ -26,7 +26,7 @@ The current proposal is a compact UTF-8 JSON envelope. The example below is illu
 }
 ~~~
 
-The example is structural and contains no real vault data. Under the current proposal, KDF parameters would be selected by a recognized profile identifier rather than accepted as arbitrary attacker-controlled costs. A profile identifier resolves to a compiled, supported parameter set.
+The example is structural and contains no real vault data. KDF parameters are selected by a recognized profile identifier rather than accepted as arbitrary attacker-controlled costs. A profile identifier resolves to a compiled, supported parameter set.
 
 ## 3. Public and encrypted information
 
