@@ -218,6 +218,8 @@ def evaluate_review(
         head_sha = head["sha"]
     if not isinstance(base, dict) or base.get("ref") != "main":
         errors.append("integration reviews are accepted only for pull requests targeting main")
+    elif base.get("sha") != manifest.get("base_sha"):
+        errors.append("pull request base SHA differs from the immutable ICM run base SHA")
     author_login = author.get("login") if isinstance(author, dict) else None
     pr_author = author_login.lower() if isinstance(author_login, str) else ""
     expected_audit = next(
@@ -307,6 +309,12 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(pull_request, dict) or not isinstance(pull_request.get("number"), int):
             raise RuntimeError("event does not contain a pull request number")
         number = pull_request["number"]
+        current_pull_request = api_get(
+            f"{api_base.rstrip('/')}/repos/{repo}/pulls/{number}", token,
+        )
+        if not isinstance(current_pull_request, dict):
+            raise RuntimeError("GitHub API returned an invalid current pull request")
+        event["pull_request"] = current_pull_request
         reviews = paged_get(api_base, f"repos/{repo}/pulls/{number}/reviews", token)
         commits = paged_get(api_base, f"repos/{repo}/pulls/{number}/commits", token)
         implementation_commits = implementation_commits_only(
