@@ -38,6 +38,17 @@ When sources conflict, apply docs/README.md's hierarchy and record the conflict.
 - Never claim protection against a compromised endpoint.
 - No implementation completion claim without source revision and relevant verification evidence.
 
+## Mandatory ICM enforcement
+
+Every bounded engineering run MUST use the executable ICM state machine described in [workspaces/nullwarden-engineering/ENFORCEMENT.md](workspaces/nullwarden-engineering/ENFORCEMENT.md).
+
+- Initialize a unique run manifest with `scripts/ci/icm_run.py init` before Stage 01 work.
+- Complete stages only through `scripts/ci/icm_run.py complete`; never hand-edit the manifest or skip a transition.
+- Each stage report must be committed with its updated manifest. The validator checks the required artifact path, required headings, SHA-256 digest and complete preceding-stage handoffs.
+- Stage 05 records the source candidate commit. Stage 06, Stage 08 and Stage 09 must bind to the exact candidate. Code-changing remediation invalidates the prior audit and requires a new Stage 06.
+- A PR is not integration-ready until Stage 09 is complete, the ICM integration workflow passes, and an independent GitHub reviewer approves the exact PR head.
+- Never describe a local validation as integration approval. GitHub branch protection is part of the enforcement boundary; without required checks and review rules, direct pushes can bypass CI.
+
 ## Engineering operating rules
 
 - Inspect before changing; search existing abstractions and tests.
