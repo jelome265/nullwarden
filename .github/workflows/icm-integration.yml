@@ -15,7 +15,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: icm-trusted-\${{ github.event.pull_request.number || github.ref }}
+  group: icm-trusted-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,25 +24,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      manifest: \${{ steps.discover.outputs.manifest }}
-      pr_number: \${{ steps.resolve.outputs.number }}
-      base_sha: \${{ steps.resolve.outputs.base_sha }}
-      head_sha: \${{ steps.resolve.outputs.head_sha }}
+      manifest: ${{ steps.discover.outputs.manifest }}
+      pr_number: ${{ steps.resolve.outputs.number }}
+      base_sha: ${{ steps.resolve.outputs.base_sha }}
+      head_sha: ${{ steps.resolve.outputs.head_sha }}
     steps:
       - name: Check out trusted base workflow and validators
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
 
       - name: Resolve current pull request metadata
         id: resolve
         env:
-          GH_TOKEN: \${{ github.token }}
-          GH_API: \${{ github.api_url }}
-          REPOSITORY: \${{ github.repository }}
-          PR_NUMBER: \${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_API: ${{ github.api_url }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
           python3 trusted/scripts/ci/resolve_pr_context.py \
@@ -51,7 +51,7 @@ jobs:
       - name: Check out PR content as untrusted data
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ steps.resolve.outputs.head_sha }}
+          ref: ${{ steps.resolve.outputs.head_sha }}
           path: candidate
           fetch-depth: 0
           persist-credentials: false
@@ -63,8 +63,8 @@ jobs:
       - name: Discover the single ICM run manifest changed by this PR
         id: discover
         env:
-          PR_BASE_SHA: \${{ steps.resolve.outputs.base_sha }}
-          PR_HEAD_SHA: \${{ steps.resolve.outputs.head_sha }}
+          PR_BASE_SHA: ${{ steps.resolve.outputs.base_sha }}
+          PR_HEAD_SHA: ${{ steps.resolve.outputs.head_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -72,18 +72,18 @@ jobs:
             git -C candidate diff --name-only "$PR_BASE_SHA...$PR_HEAD_SHA" \
               | grep -E '^workspaces/nullwarden-engineering/runs/[a-z0-9-]+/run\.json$' || true
           )
-          if [ "\${#manifests[@]}" -ne 1 ]; then
-            echo "Expected exactly one changed ICM run manifest; found \${#manifests[@]}." >&2
-            printf '%s\n' "\${manifests[@]}" >&2
+          if [ "${#manifests[@]}" -ne 1 ]; then
+            echo "Expected exactly one changed ICM run manifest; found ${#manifests[@]}." >&2
+            printf '%s\n' "${manifests[@]}" >&2
             exit 1
           fi
-          echo "manifest=\${manifests[0]}" >> "$GITHUB_OUTPUT"
+          echo "manifest=${manifests[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Validate PR evidence with trusted base validator
         env:
-          PR_BASE_SHA: \${{ steps.resolve.outputs.base_sha }}
-          PR_HEAD_SHA: \${{ steps.resolve.outputs.head_sha }}
-          MANIFEST: \${{ steps.discover.outputs.manifest }}
+          PR_BASE_SHA: ${{ steps.resolve.outputs.base_sha }}
+          PR_HEAD_SHA: ${{ steps.resolve.outputs.head_sha }}
+          MANIFEST: ${{ steps.discover.outputs.manifest }}
         run: |
           set -euo pipefail
           python3 trusted/scripts/ci/icm_run.py --root candidate validate \
@@ -99,25 +99,25 @@ jobs:
       - name: Check out trusted base validator
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
       - name: Check out PR content as untrusted data
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ needs.state-and-evidence.outputs.head_sha }}
+          ref: ${{ needs.state-and-evidence.outputs.head_sha }}
           path: candidate
           fetch-depth: 0
           persist-credentials: false
       - name: Require Stage 06 auditor approval of exact current PR head
         env:
-          GH_TOKEN: \${{ github.token }}
-          GITHUB_API_URL: \${{ github.api_url }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
         run: |
           set -euo pipefail
           python3 trusted/scripts/ci/check_pr_review.py \
             --root candidate \
-            --manifest "candidate/\${{ needs.state-and-evidence.outputs.manifest }}"
+            --manifest "candidate/${{ needs.state-and-evidence.outputs.manifest }}"
 
   authenticated-stage-provenance:
     name: ICM trusted / Authenticated stage provenance
@@ -128,24 +128,24 @@ jobs:
       - name: Check out trusted base validator
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
       - name: Check out PR content as untrusted data
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b # v7.0.1
         with:
-          ref: \${{ needs.state-and-evidence.outputs.head_sha }}
+          ref: ${{ needs.state-and-evidence.outputs.head_sha }}
           path: candidate
           fetch-depth: 0
           persist-credentials: false
       - name: Verify authenticated actors and immutable stage artifacts
         env:
-          GH_TOKEN: \${{ github.token }}
-          GITHUB_API_URL: \${{ github.api_url }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
         run: |
           set -euo pipefail
           python3 trusted/scripts/ci/check_stage_attestations.py \
             --root candidate \
-            --manifest "candidate/\${{ needs.state-and-evidence.outputs.manifest }}" \
-            --pr-number "\${{ needs.state-and-evidence.outputs.pr_number }}" \
-            --head-sha "\${{ needs.state-and-evidence.outputs.head_sha }}"
+            --manifest "candidate/${{ needs.state-and-evidence.outputs.manifest }}" \
+            --pr-number "${{ needs.state-and-evidence.outputs.pr_number }}" \
+            --head-sha "${{ needs.state-and-evidence.outputs.head_sha }}"

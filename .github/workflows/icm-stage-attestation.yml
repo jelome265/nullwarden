@@ -53,27 +53,27 @@ jobs:
       - name: Check out trusted main workflow and scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
       - name: Check out PR source as untrusted data
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/pull/\${{ inputs.pr_number }}/head
+          ref: refs/pull/${{ inputs.pr_number }}/head
           path: candidate
           fetch-depth: 0
           persist-credentials: false
       - name: Authenticate stage transition from GitHub event context
         env:
-          GH_TOKEN: \${{ github.token }}
-          GITHUB_API_URL: \${{ github.api_url }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
-          PR_NUMBER: \${{ inputs.pr_number }}
-          ICM_RUN_ID: \${{ inputs.run_id }}
-          ICM_SEQUENCE: \${{ inputs.sequence }}
-          ICM_STAGE: \${{ inputs.stage }}
-          ICM_ARTIFACT: \${{ inputs.artifact }}
-          ICM_CANDIDATE_SHA: \${{ inputs.candidate_sha }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          ICM_RUN_ID: ${{ inputs.run_id }}
+          ICM_SEQUENCE: ${{ inputs.sequence }}
+          ICM_STAGE: ${{ inputs.stage }}
+          ICM_ARTIFACT: ${{ inputs.artifact }}
+          ICM_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
         run: |
           set -euo pipefail
           args=(
@@ -87,11 +87,11 @@ jobs:
           if [ -n "$ICM_CANDIDATE_SHA" ]; then
             args+=(--candidate-sha "$ICM_CANDIDATE_SHA")
           fi
-          python3 trusted/scripts/ci/create_stage_attestation.py "\${args[@]}"
+          python3 trusted/scripts/ci/create_stage_attestation.py "${args[@]}"
       - name: Store attestation as a workflow-run artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: icm-stage-attestation-\${{ inputs.run_id }}-\${{ inputs.sequence }}
-          path: \${{ runner.temp }}/attestation.json
+          name: icm-stage-attestation-${{ inputs.run_id }}-${{ inputs.sequence }}
+          path: ${{ runner.temp }}/attestation.json
           if-no-files-found: error
           retention-days: 90
