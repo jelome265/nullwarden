@@ -325,3 +325,143 @@ def validate_manifest(
                   "Stage 07 must declare implementation_changed as a boolean")
             check(event.get("source_candidate_sha") == candidate_sha,
                   "Stage 07 must identify the candidate SHA that its source audit covered")
+            if implementation_changed is True:
+                check(isinstance(event_candidate, str) and is_commit(root, event_candidate),
+                      "code-changing remediation must record a new candidate SHA")
+                check(event_candidate != candidate_sha,
+                      "code-changing remediation must advance candidate SHA")
+                if isinstance(event_candidate, str) and is_commit(root, event_candidate):
+                    check(isinstance(base_sha, str) and is_ancestor(root, base_sha, event_candidate),
+                          "remediation candidate must descend from base_sha")
+                    if isinstance(base_sha, str):
+                        try:
+                            require_non_evidence_change(root, base_sha, event_candidate, run_id)
+                        except ValueError as exc:
+                            errors.append(str(exc))
+                    candidate_sha = event_candidate
+                    latest_audit_sha = None
+                    if isinstance(actor, str):
+                        implementation_authors.add(actor.lower())
+            else:
+                check(event_candidate == candidate_sha,
+                      "non-code-changing remediation must preserve candidate SHA")
+        elif stage == "08-verify":
+            check(result in ("pass", "fail"), "Stage 08 result must be pass or fail")
+            check(event_candidate == candidate_sha,
+                  "Stage 08 must verify the current candidate SHA")
+            check(latest_audit_sha == candidate_sha,
+                  "Stage 08 requires a Stage 06 audit of the exact candidate after the latest code change")
+        elif stage == "09-deliver":
+            check(event_candidate == candidate_sha,
+                  "Stage 09 must deliver the verified candidate SHA")
+            check(bool(prior_events) and prior_events[-1].get("stage") == "08-verify"
+                  and prior_events[-1].get("result") == "pass",
+                  "Stage 09 requires a passing Stage 08 verification handoff")
+
+        prior_events.append(event)
+
+    computed_state = expected_state(events)
+    check(manifest.get("state") == computed_state,
+          f"manifest state must be {computed_state}, not {manifest.get('state')!r}")
+    expected_current = expected_next(events)
+    check(manifest.get("current_stage") == expected_current,
+          f"current_stage must be {expected_current!r}")
+    check(manifest.get("candidate_sha") == candidate_sha,
+          "manifest candidate_sha does not match the event history")
+    if candidate_sha:
+        check(is_commit(root, candidate_sha), "candidate_sha must identify an available commit")
+        check(isinstance(base_sha, str) and is_ancestor(root, base_sha, candidate_sha),
+              "candidate_sha must descend from base_sha")
+        head = expected_head or git(root, "rev-parse", "HEAD")
+        check(is_ancestor(root, candidate_sha, head),
+              "candidate_sha must be an ancestor of the PR head")
+
+    if integration:
+        check(computed_state == "ready_for_integration",
+              "integration blocked: all nine stages and a passing verification are required")
+        check(expected_current is None,
+              "integration blocked: ICM run has an incomplete stage transition")
+        if candidate_sha and is_commit(root, candidate_sha):
+            head = expected_head or git(root, "rev-parse", "HEAD")
+            if is_commit(root, head) and is_ancestor(root, candidate_sha, head):
+                changed_after_candidate = git(
+                    root, "diff", "--name-only", f"{candidate_sha}..{head}"
+                ).splitlines()
+                allowed_manifest = manifest_file.relative_to(root).as_posix()
+                allowed_reports = {
+                    event.get("artifact") for event in events
+                    if isinstance(event, dict) and isinstance(event.get("artifact"), str)
+                }
+                for changed_path in changed_after_candidate:
+                    if changed_path != allowed_manifest and changed_path not in allowed_reports:
+                        errors.append(
+                            f"candidate SHA is stale: {changed_path} changed after the audited candidate"
+                        )
+
+    expected_repository = os.environ.get("GITHUB_REPOSITORY")
+    if expected_repository and manifest.get("repository") != expected_repository:
+        errors.append("manifest repository does not match GITHUB_REPOSITORY")
+    return errors
+
+
+def command_init(args: argparse.Namespace) -> int:
+    root = args.root.resolve()
+    run_id = args.run_id
+    path = manifest_path(root, run_id)
+    if path.exists():
+        fail(f"run already exists: {path.relative_to(root)}")
+    if not LOGIN_RE.fullmatch(args.actor_login):
+        fail("actor login is invalid")
+    head = git(root, "rev-parse", "HEAD")
+    base_sha = args.base_sha or head
+    if not is_commit(root, base_sha) or not is_ancestor(root, base_sha, head):
+        fail("base_sha must identify a commit at or before the current HEAD")
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "run_id": run_id,
+        "repository": args.repository,
+        "base_ref": args.base_ref,
+        "base_sha": base_sha,
+        "created_by": args.actor_login,
+        "security_relevant": args.security_relevant == "yes",
+        "state": "in_progress",
+        "current_stage": "01-select",
+        "candidate_sha": None,
+        "events": [],
+    }
+    write_manifest(path, manifest)
+    print(f"Created ICM run: {path.relative_to(root)}")
+    print(f"Next stage: 01-select; base SHA: {base_sha}")
+    return 0
+
+
+def command_complete(args: argparse.Namespace) -> int:
+    root = args.root.resolve()
+    path = args.manifest.resolve()
+    manifest, _ = read_manifest(root, path)
+    errors = validate_manifest(root, manifest, path)
+    if errors:
+        fail("existing run manifest is invalid:\n- " + "\n- ".join(errors))
+    events: list[dict[str, Any]] = manifest["events"]
+    next_stage = expected_next(events)
+    if args.stage != next_stage:
+        fail(f"invalid transition: expected {next_stage}, received {args.stage}")
+    if not LOGIN_RE.fullmatch(args.actor_login):
+        fail("actor login is invalid")
+    if len(events) >= MAX_EVENTS:
+        fail(f"run exceeds maximum event count ({MAX_EVENTS})")
+
+    current_candidate = manifest.get("candidate_sha")
+    candidate = args.candidate_sha
+    reviewer_login: str | None = None
+    implementation_changed: bool | None = None
+    result: str | None = None
+    source_candidate_sha: str | None = current_candidate
+
+    if args.stage == "05-implement":
+        candidate = candidate or git(root, "rev-parse", "HEAD")
+        if not is_commit(root, candidate) or not is_ancestor(root, manifest["base_sha"], candidate):
+            fail("Stage 05 candidate must be an available commit descending from base_sha")
+        if candidate == manifest["base_sha"]:
+            fail("Stage 05 candidate must include implementation changes after base_sha")
+        require_non_evidence_change(root, manifest["base_sha"], candidate, manifest["run_id"])
