@@ -105,7 +105,7 @@ class StageAttestationTests(unittest.TestCase):
         self.attestation["authenticated_actor"]["account_id"] = self.pr_author_id
         self.workflow_run["actor"]["id"] = self.pr_author_id
         errors = self.evaluate()
-        self.assertTrue(any("PR author account" in item for item in errors))
+        self.assertTrue(any("pull request author account" in item for item in errors))
 
     def test_stage_six_rejects_stage_five_attester(self) -> None:
         self.event["stage"] = "06-audit"
