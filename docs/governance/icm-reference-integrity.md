@@ -1,0 +1,43 @@
+# ICM reference integrity
+
+## 1. Purpose
+
+The reference-integrity policy prevents broken routing, ambiguous document names, duplicated truth, and unsupported implementation claims.
+
+## 2. Reference classes
+
+A document reference must be one of canonical (current subject authority), contract (normative requirement), evidence (observed test or implementation result), historical (named prior baseline), compatibility (redirect to canonical source), or navigation (generated or maintained route to other documents).
+
+A successful link resolution does not establish semantic authority.
+
+## 3. Required checks
+
+1. Relative Markdown links resolve from the referring document.
+2. Reference-style Markdown links resolve.
+3. Path-qualified references resolve deterministically.
+4. Bare basenames resolve locally or to exactly one repository-wide target.
+5. Ambiguous duplicate basenames are rejected.
+6. References escaping the repository are rejected.
+7. One canonical home exists for each material fact/contract.
+8. Target-state plans are not labelled as implementation evidence.
+9. Historical documents are clearly marked and not routed as current state.
+10. External version/security claims carry source, verification date, and scope.
+11. ICM stage outputs and required templates exist.
+12. Routing files point to actual current paths.
+
+## 4. Semantic integrity
+
+When code and documentation disagree:
+- identify whether the document is canonical, target-state, historical, or evidence;
+- use the source hierarchy in docs/README.md;
+- do not weaken an approved contract to fit an incomplete implementation;
+- record the code/document gap in the active ICM audit/remediation artifact;
+- do not claim implementation completion because a contract exists.
+
+## 5. Automation
+
+A mechanical checker should validate required ICM paths and Markdown references. The checker is not an authority engine and cannot decide whether a resolved link is semantically correct. The engineering-review skill and Stage 06 must perform semantic review.
+
+## 6. Repair rules
+
+When a required path is missing, stop the authority chain at that point. Identify the nearest authoritative source and either repair the path or create an explicitly labelled new contract. Do not fabricate historical recovery. Generated indexes must be refreshed after file moves.
