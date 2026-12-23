@@ -7,14 +7,14 @@
 
 - Phase 03 format and persistence are verified.
 - Core crypto and storage boundaries have real integration tests.
-- Domain model and v1 grammar are accepted.
+- The product owner has accepted the profile/secret model and identifier/value decisions.
 
 ## Scope
 
 - Vault, Profile, SecretName and SecretValue domain types;
 - portable identifier validation;
 - profile and secret operations;
-- atomic multi-entry import operation boundary (parser arrives Phase 06);
+- optional batch mutation only if dotenv import (NW-DEC-004) is accepted; otherwise do not add a speculative import API;
 - narrow API for CLI use.
 
 ## Work breakdown

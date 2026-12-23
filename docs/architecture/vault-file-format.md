@@ -1,6 +1,6 @@
-# Vault file format contract
+# Proposed vault file format
 
-**Status:** V1 target format; implementation must preserve this contract or update it through an ADR before release.
+**Status:** Candidate format only. This is not a frozen v1 persistence contract. Its cipher/KDF depends on accepted ADR-0003; its snapshot model depends on accepted ADR-0004. Update this document after those decisions, before implementing persistent vault data.
 
 ## 1. Goals
 
@@ -8,7 +8,7 @@ The persisted format must provide confidentiality of every profile name, secret 
 
 ## 2. Envelope model
 
-V1 uses a compact UTF-8 JSON envelope. The exact field names and serialization derive from a versioned Rust type, not hand-written string concatenation.
+The current proposal is a compact UTF-8 JSON envelope. The example below is illustrative only; field names, algorithms and serialization are not stable until the cryptographic and persistence ADRs are accepted. The exact field definitions must derive from versioned Rust types, not hand-written string concatenation.
 
 ~~~json
 {
@@ -26,7 +26,7 @@ V1 uses a compact UTF-8 JSON envelope. The exact field names and serialization d
 }
 ~~~
 
-The example is structural and contains no real vault data. KDF parameters are selected by the recognized profile identifier and are not accepted as arbitrary attacker-controlled costs. A profile identifier resolves to a compiled, supported parameter set.
+The example is structural and contains no real vault data. Under the current proposal, KDF parameters would be selected by a recognized profile identifier rather than accepted as arbitrary attacker-controlled costs. A profile identifier resolves to a compiled, supported parameter set.
 
 ## 3. Public and encrypted information
 

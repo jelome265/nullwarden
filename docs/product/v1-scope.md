@@ -77,9 +77,11 @@ The following are out of scope:
 - automatic secret scanning of entire disks or repositories;
 - claims of FIPS validation, Common Criteria certification, or independent security certification.
 
-## 4. Portability contract
+## 4. Proposed portability policy
 
-The v1 profile/secret model is portable across supported OS process environments:
+The following rules are proposals associated with NW-DEC-007, NW-DEC-010 and NW-DEC-011. They become binding only after the product/data-model decisions are accepted and platform behavior is verified.
+
+The proposed profile/secret model is portable across supported OS process environments:
 
 - profile names use a bounded ASCII grammar and normalized case;
 - secret names use uppercase ASCII environment identifiers: first character A-Z or underscore, remaining characters A-Z, digits, or underscore;

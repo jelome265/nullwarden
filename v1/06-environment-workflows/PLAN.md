@@ -6,6 +6,7 @@
 ## Preconditions
 
 - Phase 05 safe CLI input/output is verified.
+- NW-DEC-003 (process run) and/or NW-DEC-004 (dotenv import) has been explicitly accepted. Implement only the approved sub-workflow; if both are declined, do not create an empty or speculative phase implementation.
 - CLI secret disclosure contract is reviewed.
 - Supported OS process APIs and environment behavior have been investigated.
 

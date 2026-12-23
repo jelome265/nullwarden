@@ -13,7 +13,7 @@ There is no Nullwarden server, cloud service, account system, hosted API, remote
 
 Nullwarden manages application and developer secrets. It is not a consumer password manager, identity provider, general-purpose credential autofill product, or cloud secrets platform.
 
-Its v1 purpose is to let a developer create a local encrypted vault, store and organize named application secrets, retrieve them deliberately, and make them available to a child process when needed without maintaining a plaintext `.env` file as the primary storage system.
+Its confirmed v1 purpose is local encrypted management of environment variables, API keys, credentials, and sensitive application configuration. A named-profile model, explicit reveal workflow, and child-process delivery are candidate capabilities tracked in [open decisions](docs/product/open-decisions.md); they are not all settled requirements.
 
 ## Security model
 

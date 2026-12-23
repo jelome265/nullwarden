@@ -20,7 +20,7 @@
 
 ## Work breakdown
 
-1. Define final Clap command grammar without adding unrelated configuration systems.
+1. Research and select a minimal argument parser only if it materially improves correctness/usability; define the final command grammar without adding unrelated configuration systems.
 2. Resolve default vault path per supported OS using documented platform conventions and restrictive directory permissions.
 3. Make every command accept an explicit alternative vault path for testing and advanced use.
 4. Use hidden terminal input for passphrase and secret values. Use explicit stdin mode for scripted use; do not add plaintext value/passphrase flags.

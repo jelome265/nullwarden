@@ -1,6 +1,6 @@
 # System architecture
 
-**Architecture status:** Proposed v1 target architecture, consistent with the user-specified Core/CLI and local-only boundaries  
+**Architecture status:** Proposed v1 target architecture, consistent with the user-specified Core/CLI and local-only boundaries. Snapshot persistence and child-process execution remain subject to NW-DEC-008 and NW-DEC-003.  
 **Deployment model:** One local CLI process; one encrypted vault file; no remote service.
 
 ## 1. Runtime topology
@@ -31,7 +31,7 @@ Local encrypted vault file
   - authenticated ciphertext payload
 ~~~
 
-The CLI is the only v1 executable. Core is a Rust library with no terminal I/O, no command parsing, no process launch, and no network client.
+The CLI is the only planned v1 executable. Core is a Rust library with no terminal I/O, no command parsing, no process launch, and no network client. Process launch belongs in CLI only if NW-DEC-003 is accepted.
 
 ## 2. Architectural boundaries
 
@@ -87,7 +87,9 @@ Shared foundational abstractions must live inside the core until a real third co
 9. Atomically replace the vault and sync directory metadata where supported.
 10. Release the lock and report success only after durable replacement is confirmed.
 
-### Read or run
+### Read operations and optional process delivery
+
+The read sequence below is the target for vault access. The child-process branch applies only if NW-DEC-003 is accepted.
 
 1. Load and validate the vault envelope.
 2. Derive the key and authenticate/decrypt.
@@ -99,7 +101,7 @@ Shared foundational abstractions must live inside the core until a real third co
 
 ## 5. Persistence strategy
 
-V1 uses one encrypted snapshot file. Every mutation re-encrypts the complete payload. This is appropriate only while vault size and mutation frequency remain small and bounded.
+The current persistence proposal (ADR-0004, pending acceptance) is one encrypted snapshot file. Under that proposal, every mutation re-encrypts the complete payload. This is appropriate only while vault size and mutation frequency remain small and bounded. Do not implement this storage strategy until the ADR is accepted.
 
 The v1 implementation must define a maximum vault file size and maximum number/size of profiles, names, and values. The chosen limits must be justified by benchmarks and denial-of-service analysis, not guessed in code. No append-only plaintext journal, SQLite database, embedded server, or sync layer is introduced.
 

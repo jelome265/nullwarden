@@ -16,7 +16,7 @@ Do not bypass the workspace router because a task mentions code, Rust, security,
 ## Authority
 
 - docs/README.md defines canonical product, architecture, security, engineering, and decision sources.
-- docs/product/v1-scope.md is the binding v1 scope contract.
+- docs/product/v1-scope.md records the user-decided boundary and proposed capability set; docs/product/open-decisions.md distinguishes confirmed requirements from proposals.
 - docs/security/security-control-register.md owns security-control IDs.
 - docs/adr/ contains accepted architecture decisions.
 - workspaces/ and map/ are routing and workflow infrastructure, not independent product authority.
@@ -31,8 +31,8 @@ When sources conflict, apply docs/README.md's hierarchy and record the conflict.
 - V1 is local-only. No Nullwarden server, cloud control plane, remote API, synchronization, account system, or telemetry upload.
 - Rust is the implementation language.
 - Core owns domain invariants, cryptography, vault format, and local persistence.
-- CLI owns interaction, output policy, and child-process invocation.
-- Secrets and profile names remain inside the authenticated encrypted payload.
+- CLI owns interaction and output policy. Child-process invocation is conditional on explicit acceptance of NW-DEC-003.
+- Secret values must remain inside an authenticated encrypted payload. Profile names must also remain encrypted if the optional profile model is accepted.
 - Secret values and passphrases never appear in ordinary output, logs, errors, or argv.
 - Never implement custom cryptography.
 - Never claim protection against a compromised endpoint.
@@ -53,7 +53,7 @@ When sources conflict, apply docs/README.md's hierarchy and record the conflict.
 
 ## Current baseline
 
-The repository is documentation-first. The README and canonical design documents describe target behavior. Executable Core/CLI implementation, CI enforcement, and release artifacts are not established by those documents.
+The repository is documentation-first. The README and canonical design documents describe target behavior. Executable Core/CLI implementation, product build/test CI enforcement, and release artifacts are not established. The repository currently has a documentation-only integrity workflow.
 
 ## Routing
 

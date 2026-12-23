@@ -1,5 +1,7 @@
 # CLI secret exposure contract
 
+**Status:** Proposed behavior contract for the future CLI. Secret input/output rules apply to whichever secret operations are accepted. Process injection is conditional on NW-DEC-003; dotenv import is conditional on NW-DEC-004. This document is not evidence of an implemented CLI.
+
 ## 1. Purpose
 
 A local secrets manager necessarily turns ciphertext into plaintext at use time. This document governs how Nullwarden obtains, displays, and supplies that plaintext so that accidental copies are minimized.
@@ -25,7 +27,7 @@ Command arguments may be captured by shells, process listings, diagnostic tools,
 - Warnings and prompts are written to stderr.
 - A reveal operation is intentionally a disclosure boundary; terminal scrollback, pipes, redirection, screenshots, and terminal recording are the user's responsibility.
 
-## 4. Process injection rules
+## 4. Candidate process-injection rules (NW-DEC-003)
 
 - A run command requires one explicit profile.
 - Only the selected profile is added to the child process environment.
@@ -45,7 +47,7 @@ The proposed run command is an explicit convenience for applications whose confi
 
 Potential OS-specific delivery alternatives (for example, inherited handles, pipes or access-controlled files) are not automatically safer or portable. They require a real application compatibility requirement, a separate threat analysis and tests. They are not a v1 implementation requirement until that decision is made.
 
-## 6. Import rules
+## 6. Candidate dotenv import rules (NW-DEC-004)
 
 A dotenv import source is plaintext. The CLI must display the exact source path and destination profile before import; warn that the source remains plaintext and that import does not securely erase it; parse only the documented subset; reject duplicate keys and malformed entries rather than guessing; never execute shell syntax or interpolation; avoid printing parsed values in preview output; and apply the imported set atomically so malformed input cannot partially update the vault.
 

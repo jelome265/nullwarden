@@ -1,6 +1,8 @@
-# Threat model
+# Proposed v1 threat model
 
-**Security boundary:** one local operating-system user, one CLI process, one encrypted vault file.  
+**Status:** Target threat model for the local-only product boundary. The exact file-storage and child-process surfaces depend on acceptance of NW-DEC-008 and NW-DEC-003.
+
+**Security boundary:** one local operating-system user, one CLI process, and a candidate encrypted vault file.  
 **V1 objective:** protect vault contents at rest from an attacker who obtains a copy of the encrypted file but does not already control the unlocked endpoint.
 
 ## 1. Assets

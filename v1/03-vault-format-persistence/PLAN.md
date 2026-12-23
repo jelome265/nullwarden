@@ -5,8 +5,9 @@
 
 ## Preconditions
 
-- Phase 02 cryptographic substrate is verified.
-- docs/architecture/vault-file-format.md and ADR-0004 are reviewed.
+- Phase 02 cryptographic substrate is verified and ADR-0003 is accepted.
+- ADR-0004 is explicitly accepted before implementing the single-snapshot strategy.
+- docs/architecture/vault-file-format.md is updated to the accepted construction.
 - Supported filesystems/OS semantics are declared for release testing.
 
 ## Scope

@@ -1,8 +1,10 @@
 # Vault data model
 
+**Status:** Proposed target domain model. The user confirmed local secret management and the Core/CLI split; the profile model, default-profile invariant, identifier grammar and UTF-8-only value rule remain proposals pending the relevant open decisions.
+
 ## 1. Domain model
 
-The v1 domain contains only a vault, profiles, and named secret values.
+The proposed domain contains a vault, profiles, and named secret values. If the profile model is not accepted, simplify the domain rather than implementing it by inertia.
 
 ~~~text
 Vault

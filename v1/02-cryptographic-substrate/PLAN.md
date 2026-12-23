@@ -25,12 +25,12 @@
 3. Pin a candidate set and commit Cargo.lock. Use only required features.
 4. Implement a fixed KDF profile registry. No vault input may specify arbitrary memory, iterations or parallelism.
 5. Generate a unique 16-byte random salt for each vault initialization or passphrase change.
-6. Derive a 32-byte encryption key with the approved Argon2id profile.
+6. Derive a 32-byte encryption key with the selected Argon2id profile after the KDF decision is accepted.
 7. Generate a fresh 24-byte random nonce for each XChaCha20-Poly1305 encryption.
 8. Implement encrypt/decrypt with an explicit associated-data byte contract and domain separation.
 9. Keep passphrase/key/plaintext in secret-aware types; redact Debug; minimize clones; apply zeroization where supported.
 10. Add published known-answer test vectors, round trips, wrong key/passphrase, tamper, AAD, invalid length and randomness-failure tests.
-11. Benchmark KDF latency and memory on supported Windows/Linux/macOS hardware classes. Choose a profile that is safe and usable. Record measured data and approved adjustment.
+11. Benchmark KDF latency and memory on candidate target platforms after the Phase 01 support-matrix investigation. Do not imply Windows/Linux/macOS are committed support targets. Choose a profile only after measured evidence and owner approval.
 12. Run dependency and source scanning after dependency lock.
 
 ## Security controls

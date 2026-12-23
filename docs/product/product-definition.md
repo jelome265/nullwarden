@@ -10,7 +10,7 @@
 
 Nullwarden is a zero-knowledge secrets manager for securely storing and managing environment variables, API keys, credentials, and sensitive application configuration. Built with Rust, it keeps secrets encrypted and under the user's control, locally.
 
-The product solves a narrow developer workflow problem: application secrets are commonly scattered across plaintext environment files, shell history, project configuration, notes, and copied deployment snippets. Nullwarden provides one deliberately controlled local encrypted store and a repeatable way to supply selected values to a process.
+The working product hypothesis is that developers need a deliberately controlled local encrypted store instead of scattering application secrets across plaintext environment files, project configuration, notes, and copied deployment snippets. A repeatable process-delivery workflow may be useful, but it remains optional pending NW-DEC-003.
 
 ## 2. Primary user and job
 
@@ -40,7 +40,7 @@ V1 does not assume an organization, team, server, account, or centralized admini
 
 In v1, zero-knowledge is a constrained product claim, not a claim that the local machine cannot observe plaintext.
 
-There is no Nullwarden-operated server or cloud service that receives or decrypts the vault. A local process derives the encryption key from the user's passphrase, decrypts the selected profile, and supplies values to a child process. The operating system, a privileged attacker, malware, a keylogger, memory inspection, and the child process itself remain within the local trust boundary.
+There is no Nullwarden-operated server or cloud service that receives or decrypts the vault. When a vault operation is invoked, a local process must derive the encryption key from the user's passphrase and decrypt the data needed for that operation. If NW-DEC-003 is accepted, the selected values are also supplied to a child process. The operating system, a privileged attacker, malware, a keylogger, memory inspection, and any process deliberately given plaintext remain within the local trust boundary.
 
 Use the more technically precise phrases **local-only** and **client-side encrypted** in architecture and security explanations. Marketing wording must never imply protection from a compromised endpoint.
 
@@ -52,7 +52,7 @@ V1 success is measured by working behavior and security evidence, not feature co
 - a vault can be closed and reopened with the correct passphrase;
 - an incorrect passphrase and tampered vault fail closed;
 - secret values are never shown by list operations or ordinary diagnostics;
-- a selected profile can be supplied to a child process without writing a plaintext dotenv file;
+- if NW-DEC-003 is accepted, selected values can be supplied to a child process without writing a plaintext dotenv file;
 - vault updates survive normal process termination and documented crash-injection tests without destroying the previous valid vault;
 - the supported operating systems pass the same core correctness and security test matrix;
 - the release artifact is reproducible enough to attribute it to a source revision and CI evidence.
@@ -65,7 +65,7 @@ V1 success is measured by working behavior and security evidence, not feature co
 - Secret names and values are separate concepts; names are not secret values.
 - Listing metadata must not reveal values.
 - Decryption is explicit and short-lived.
-- A child process receives only the selected profile, not every profile.
+- If process delivery is accepted, a child process receives only the selected profile, not every profile.
 - Data loss is a security and reliability defect.
 - No recovery mechanism may quietly weaken the encryption boundary.
 - Security claims must be tied to a threat model and executed evidence.
