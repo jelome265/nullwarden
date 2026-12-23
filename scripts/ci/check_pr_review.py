@@ -218,6 +218,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--pr-number", type=int,
+                        help="Pull request number resolved by the trusted workflow")
     args = parser.parse_args(argv)
     try:
         root = args.root.resolve()
@@ -229,16 +231,22 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError("GITHUB_REPOSITORY is missing or invalid")
         if not token:
             raise RuntimeError("GH_TOKEN/GITHUB_TOKEN is unavailable; refusing to skip review validation")
-        if not event_path:
-            raise RuntimeError("GITHUB_EVENT_PATH is unavailable")
-        event = json.loads(Path(event_path).read_text(encoding="utf-8"))
-        if not isinstance(event, dict):
-            raise RuntimeError("GitHub event payload must be an object")
+        event: dict[str, Any] = {}
+        if args.pr_number is not None:
+            if args.pr_number < 1:
+                raise RuntimeError("pull request number must be positive")
+            number = args.pr_number
+        else:
+            if not event_path:
+                raise RuntimeError("GITHUB_EVENT_PATH is unavailable and --pr-number was not supplied")
+            event = json.loads(Path(event_path).read_text(encoding="utf-8"))
+            if not isinstance(event, dict):
+                raise RuntimeError("GitHub event payload must be an object")
+            pull_request = event.get("pull_request")
+            if not isinstance(pull_request, dict) or not isinstance(pull_request.get("number"), int):
+                raise RuntimeError("event does not contain a pull request number")
+            number = pull_request["number"]
         manifest = load_manifest(args.manifest)
-        pull_request = event.get("pull_request")
-        if not isinstance(pull_request, dict) or not isinstance(pull_request.get("number"), int):
-            raise RuntimeError("event does not contain a pull request number")
-        number = pull_request["number"]
         current_pull_request = api_get(
             f"{api_base.rstrip('/')}/repos/{repo}/pulls/{number}", token,
         )
