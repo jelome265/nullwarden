@@ -110,7 +110,8 @@ def main() -> int:
         head_repo = head.get("repo")
         if not isinstance(head_repo, dict) or head_repo.get("full_name") != repo:
             fail("ICM attestations currently require a same-repository pull request")
-        if not isinstance(author, dict) or not isinstance(base.get("sha"), str):
+        if (not isinstance(author, dict) or not isinstance(author.get("id"), int)
+                or not isinstance(base.get("sha"), str)):
             fail("PR author or base identity is unavailable")
 
         manifest_path = (
@@ -188,6 +189,8 @@ def main() -> int:
         if permission not in ("write", "maintain", "admin"):
             fail("authenticated actor must have write, maintain or admin permission")
         if args.stage == "06-audit":
+            if actor_id_raw == str(author["id"]):
+                fail("Stage 06 auditor must differ from the PR author account ID")
             if actor_login.lower() == str(author.get("login", "")).lower():
                 fail("Stage 06 auditor must differ from the pull request author")
             if actor_login.lower() not in report.lower():
@@ -197,6 +200,7 @@ def main() -> int:
             "schema_version": 1,
             "repository": repo,
             "pull_request_number": args.pr_number,
+            "pull_request_author_account_id": author["id"],
             "run_id": args.run_id,
             "sequence": args.sequence,
             "stage": args.stage,

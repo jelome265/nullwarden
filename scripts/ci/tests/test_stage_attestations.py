@@ -26,6 +26,7 @@ class StageAttestationTests(unittest.TestCase):
         self.git("commit", "-qm", "base")
         self.head = self.git("rev-parse", "HEAD")
         self.manifest = {"run_id": "test-run", "base_sha": self.head, "events": []}
+        self.pr_author_id = 456
         self.event = {
             "sequence": 1, "stage": "01-select", "artifact": "report.md",
             "artifact_sha256": "b" * 64, "candidate_sha": None,
@@ -38,6 +39,7 @@ class StageAttestationTests(unittest.TestCase):
         }
         self.attestation = {
             "schema_version": 1, "repository": "owner/repo", "pull_request_number": 7,
+            "pull_request_author_account_id": self.pr_author_id,
             "run_id": "test-run", "sequence": 1, "stage": "01-select",
             "artifact": "report.md", "artifact_sha256": "b" * 64,
             "candidate_sha": None, "base_sha": self.head, "pr_head_sha": self.head,
@@ -65,7 +67,8 @@ class StageAttestationTests(unittest.TestCase):
         return module.validate_attestation_payload(
             self.attestation, self.workflow_run, repository="owner/repo",
             pr_number=7, manifest=self.manifest, event=self.event,
-            workflow_run_id=555, current_head=self.head, root=self.root,
+            workflow_run_id=555, current_head=self.head,
+            pr_author_id=self.pr_author_id, implementation_actor_ids=set(), root=self.root,
         )
 
     def test_matching_authenticated_transition_passes(self) -> None:
@@ -94,6 +97,27 @@ class StageAttestationTests(unittest.TestCase):
     def test_wrong_workflow_ref_is_rejected(self) -> None:
         self.attestation["event"]["workflow_ref"] = "owner/repo/.github/workflows/evil.yml@refs/heads/main"
         self.assertTrue(any("trusted main workflow ref" in item for item in self.evaluate()))
+
+    def test_stage_six_rejects_pr_author_account(self) -> None:
+        self.event["stage"] = "06-audit"
+        self.event["reviewer_login"] = "reviewer"
+        self.attestation["stage"] = "06-audit"
+        self.attestation["authenticated_actor"]["account_id"] = self.pr_author_id
+        self.workflow_run["actor"]["id"] = self.pr_author_id
+        errors = self.evaluate()
+        self.assertTrue(any("PR author account" in item for item in errors))
+
+    def test_stage_six_rejects_stage_five_attester(self) -> None:
+        self.event["stage"] = "06-audit"
+        self.event["reviewer_login"] = "reviewer"
+        self.attestation["stage"] = "06-audit"
+        errors = module.validate_attestation_payload(
+            self.attestation, self.workflow_run, repository="owner/repo",
+            pr_number=7, manifest=self.manifest, event=self.event,
+            workflow_run_id=555, current_head=self.head, pr_author_id=self.pr_author_id,
+            implementation_actor_ids={123}, root=self.root,
+        )
+        self.assertTrue(any("Stage 05/07 implementation actors" in item for item in errors))
 
     def test_stage_six_reviewer_must_be_authenticated_actor(self) -> None:
         self.event["stage"] = "06-audit"

@@ -79,7 +79,7 @@ Commit the updated manifest after completing the transition. Every manifest comm
 1. Complete Stages 01–04 and their attestation artifacts.
 2. Implement the approved change and commit it. This is the Stage 05 candidate SHA.
 3. Write and commit the Stage 05 implementation report, attest it, then complete Stage 05 with \`--candidate-sha <sha>\`.
-4. Stage 06 audits that exact candidate. The reviewer must not be the PR author or an implementation contributor. The authenticated Stage 06 actor must match \`reviewer_login\` and have write-level repository permission.
+4. Stage 06 audits that exact candidate. The reviewer must not be the PR author or an implementation contributor. The authenticated Stage 06 account must match \`reviewer_login\`, differ from the PR author account and all authenticated Stage 05/code-changing Stage 07 actors, and have write-level repository permission.
 5. If Stage 07 changes source or tests, commit the fix, attest it, and complete Stage 07 with \`--implementation-changed yes --candidate-sha <new-sha>\`. The next transition is Stage 06; the new candidate must be audited again.
 6. If Stage 07 makes no implementation change, use \`--implementation-changed no\`; the candidate remains unchanged.
 7. Stage 08 must verify the latest audited candidate and record \`--result pass\` or \`--result fail\`. Failure routes back to Stage 07.
@@ -118,7 +118,7 @@ These are three different concepts:
 
 Git author/committer metadata is supplemental attribution only. It is not proof of who authenticated, approved or performed a stage. The trusted attestation is bound to the exact run, sequence, stage, report path and SHA-256 digest, candidate SHA, immutable PR base, PR head ancestry and GitHub Actions workflow run identity.
 
-The GitHub API can establish a distinct human-type account, stable account ID and repository permission. It cannot establish that two different GitHub accounts are controlled by two different people. The requirement for a genuinely independent human reviewer therefore remains a governance check: linked or self-controlled alternate accounts must not be treated as independent approval. The automated reviewer gate must not be represented as proof of real-world individual identity.
+The GitHub API can establish a human-type account, stable account ID and repository permission. The trusted provenance gate rejects Stage 06 accounts matching the PR author or authenticated Stage 05/implementation-changing Stage 07 actors. It cannot establish that two different GitHub accounts are controlled by two different people. The requirement for a genuinely independent human reviewer therefore remains a governance check: linked or self-controlled alternate accounts must not be treated as independent approval. The automated reviewer gate must not be represented as proof of real-world individual identity.
 
 ## 7. Branch protection is mandatory
 

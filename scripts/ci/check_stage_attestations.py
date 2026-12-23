@@ -46,7 +46,7 @@ def validate_attestation_payload(
     attestation: dict[str, Any], workflow_run: dict[str, Any], *,
     repository: str, pr_number: int, manifest: dict[str, Any],
     event: dict[str, Any], workflow_run_id: int, current_head: str,
-    root: Path,
+    pr_author_id: int, implementation_actor_ids: set[int], root: Path,
 ) -> list[str]:
     errors: list[str] = []
     actor = attestation.get("authenticated_actor")
@@ -55,6 +55,7 @@ def validate_attestation_payload(
     expected = {
         "repository": repository,
         "pull_request_number": pr_number,
+        "pull_request_author_account_id": pr_author_id,
         "run_id": manifest.get("run_id"),
         "sequence": event.get("sequence"),
         "stage": event.get("stage"),
@@ -114,6 +115,10 @@ def validate_attestation_payload(
         authenticated_login = str(actor.get("login", "")).lower() if isinstance(actor, dict) else ""
         if not expected_reviewer or expected_reviewer != authenticated_login:
             errors.append("Stage 06 reviewer_login must match authenticated workflow actor")
+        if isinstance(actor, dict) and actor.get("account_id") == pr_author_id:
+            errors.append("Stage 06 auditor must not be the pull request author account")
+        if isinstance(actor, dict) and actor.get("account_id") in implementation_actor_ids:
+            errors.append("Stage 06 auditor must differ from authenticated Stage 05/07 implementation actors")
     return errors
 
 
@@ -183,6 +188,20 @@ def main() -> int:
             raise RuntimeError("repository identity or GitHub API token is unavailable")
         if not SHA_RE.fullmatch(args.head_sha):
             raise RuntimeError("current PR head SHA is malformed")
+        pull = api_request(f"{api_base.rstrip('/')}/repos/{repo}/pulls/{args.pr_number}", token)
+        if not isinstance(pull, dict) or pull.get("state") != "open":
+            raise RuntimeError("target pull request is not open")
+        pull_base, pull_head, pull_user = pull.get("base"), pull.get("head"), pull.get("user")
+        if not isinstance(pull_base, dict) or pull_base.get("ref") != "main":
+            raise RuntimeError("target pull request no longer targets main")
+        if not isinstance(pull_base.get("sha"), str) or pull_base["sha"] != manifest.get("base_sha"):
+            raise RuntimeError("live pull request base SHA differs from immutable ICM base SHA")
+        if not isinstance(pull_head, dict) or pull_head.get("sha") != args.head_sha:
+            raise RuntimeError("live pull request head differs from checked-out candidate")
+        if not isinstance(pull_user, dict) or not isinstance(pull_user.get("id"), int):
+            raise RuntimeError("pull request author account ID is unavailable")
+        pr_author_id = pull_user["id"]
+        implementation_actor_ids: set[int] = set()
         seen: set[str] = set()
         for event in manifest["events"]:
             if not isinstance(event, dict):
@@ -206,12 +225,21 @@ def main() -> int:
             errors = validate_attestation_payload(
                 attestation, workflow_run, repository=repo, pr_number=args.pr_number,
                 manifest=manifest, event=event, workflow_run_id=int(attestation_id),
-                current_head=args.head_sha, root=root,
+                current_head=args.head_sha, pr_author_id=pr_author_id,
+                implementation_actor_ids=implementation_actor_ids, root=root,
             )
             if errors:
                 raise RuntimeError(
                     f"stage {event.get('stage')} sequence {sequence} rejected: " + "; ".join(errors)
                 )
+            authenticated_actor = attestation.get("authenticated_actor")
+            if isinstance(authenticated_actor, dict):
+                account_id = authenticated_actor.get("account_id")
+                if isinstance(account_id, int):
+                    if event.get("stage") == "05-implement":
+                        implementation_actor_ids.add(account_id)
+                    elif event.get("stage") == "07-remediate" and event.get("implementation_changed") is True:
+                        implementation_actor_ids.add(account_id)
         print(f"PASS: authenticated GitHub provenance verified for {len(seen)} ICM transitions")
         return 0
     except (OSError, UnicodeError, json.JSONDecodeError, RuntimeError, KeyError, TypeError, ValueError) as exc:
