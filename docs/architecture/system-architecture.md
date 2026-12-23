@@ -1,6 +1,6 @@
 # System architecture
 
-**Architecture status:** Proposed v1 target architecture, consistent with the user-specified Core/CLI and local-only boundaries. Snapshot persistence and child-process execution remain subject to NW-DEC-008 and NW-DEC-003.  
+**Architecture status:** Proposed v1 target architecture, consistent with the user-specified Core/CLI and local-only boundaries. The single encrypted snapshot persistence model is accepted by the repository owner (ADR-0004); child-process execution remains subject to NW-DEC-003.  
 **Deployment model:** One local CLI process; one encrypted vault file; no remote service.
 
 ## 1. Runtime topology
@@ -13,7 +13,7 @@ Nullwarden CLI (apps/nullwarden-cli)
   - argument parsing and help
   - hidden passphrase acquisition
   - explicit output and confirmation policy
-  - child-process invocation
+  - child-process invocation (only if NW-DEC-003 is accepted)
        |
        v
 Nullwarden Core (crates/nullwarden-core)
@@ -69,8 +69,8 @@ Shared foundational abstractions must live inside the core until a real third co
 2. Refuse to overwrite an existing vault without a dedicated destructive confirmation and validated backup path.
 3. Acquire a passphrase through a no-echo terminal prompt.
 4. Generate a random salt and initial vault payload.
-5. Derive a key using the approved Argon2id profile.
-6. Encrypt the payload using the approved AEAD and fresh nonce.
+5. Derive a key using the accepted Argon2id v1.3 construction and a Phase 02-approved profile.
+6. Encrypt the payload using the accepted XChaCha20-Poly1305 construction and a fresh nonce.
 7. Create the file using restrictive permissions and an atomic finalization path.
 8. Verify the new file can be reopened before reporting success.
 
@@ -101,7 +101,7 @@ The read sequence below is the target for vault access. The child-process branch
 
 ## 5. Persistence strategy
 
-The current persistence proposal (ADR-0004, pending acceptance) is one encrypted snapshot file. Under that proposal, every mutation re-encrypts the complete payload. This is appropriate only while vault size and mutation frequency remain small and bounded. Do not implement this storage strategy until the ADR is accepted.
+ADR-0004 is accepted: v1 uses one authenticated encrypted snapshot file. Every mutation re-encrypts the complete payload with a fresh nonce. This remains appropriate only while vault size and mutation frequency are small and bounded. Do not substitute SQLite, an append-only journal, or per-entry files without new evidence and an explicit decision.
 
 The v1 implementation must define a maximum vault file size and maximum number/size of profiles, names, and values. The chosen limits must be justified by benchmarks and denial-of-service analysis, not guessed in code. No append-only plaintext journal, SQLite database, embedded server, or sync layer is introduced.
 
