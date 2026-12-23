@@ -246,9 +246,9 @@ def validate_append_only_manifest(
             root, "diff-tree", "--no-commit-id", "--name-only", "-r",
             "--first-parent", commit_sha,
         ).splitlines()
-        if changed != [relative]:
+        if relative not in changed or len(changed) > 2:
             errors.append(
-                f"manifest history commit {commit_sha} must change only {relative}; got {changed}"
+                f"manifest history commit {commit_sha} may change only {relative} and its newly recorded report; got {changed}"
             )
             continue
         try:
@@ -282,6 +282,15 @@ def validate_append_only_manifest(
                 errors.append(
                     f"manifest history commit {commit_sha} rewrote or removed a prior stage event"
                 )
+            else:
+                new_artifact = current_events[-1].get("artifact")
+                expected_changed = {relative}
+                if isinstance(new_artifact, str) and new_artifact in changed:
+                    expected_changed.add(new_artifact)
+                if set(changed) != expected_changed:
+                    errors.append(
+                        f"manifest history commit {commit_sha} contains unrelated changes: {changed}"
+                    )
             if current.get("state") != expected_state(current_events):
                 errors.append(f"manifest history commit {commit_sha} has inconsistent state")
             if current.get("current_stage") != expected_next(current_events):
@@ -353,6 +362,10 @@ def validate_manifest(
               f"event {index + 1}: actor_login is invalid")
         artifact = event.get("artifact")
         check(isinstance(artifact, str), f"event {index + 1}: artifact path is required")
+        check(
+            not any(prior.get("artifact") == artifact for prior in prior_events),
+            f"event {index + 1}: stage artifact paths must be unique within a run",
+        )
         inputs = event.get("inputs")
         expected_inputs = [
             {"sequence": prior["sequence"], "stage": prior["stage"],
