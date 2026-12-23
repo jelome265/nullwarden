@@ -1,6 +1,6 @@
 # Cryptography and key management
 
-**Status:** Proposed v1 design direction; algorithm choice, crate versions and parameter performance require Phase 02 validation and explicit decision.
+**Status:** ADR-0003 construction accepted by the repository owner on 2026-12-23. Exact dependency selection, parameter benchmarking, implementation and security verification remain Phase 02 gates.
 
 ## 1. Design requirements
 
@@ -13,9 +13,9 @@
 - Keep keys and plaintext values out of ordinary formatting, logs, errors, and telemetry.
 - Make cryptographic version changes explicit and migration-tested.
 
-## 2. V1 algorithm direction
+## 2. Accepted v1 algorithm construction
 
-| Purpose | V1 direction | Required properties |
+| Purpose | Accepted construction | Required properties |
 |---|---|---|
 | Passphrase KDF | Argon2id, version 1.3 | Memory-hard, unique random salt, fixed bounded profile |
 | KDF salt | 16 random bytes | Stored with public envelope metadata |
@@ -90,4 +90,4 @@ Never silently change a cipher or reinterpret old metadata.
 
 ## 9. Library selection and external evidence
 
-Phase 02 must select exact crate versions using current crate documentation, maintenance status, advisory history, Rust version compatibility, feature flags, unsafe-code review where practical, transitive dependencies, and test-vector behavior. Candidate RustCrypto references are recorded in standards/external-references.md. Cargo.lock becomes the authoritative resolved dependency set after implementation begins.
+Phase 02 must select exact crate versions using current crate documentation, maintenance status, advisory history, Rust version compatibility, feature flags, unsafe-code review where practical, transitive dependencies, and test-vector behavior. Cargo.lock becomes the authoritative resolved dependency set after implementation begins.
