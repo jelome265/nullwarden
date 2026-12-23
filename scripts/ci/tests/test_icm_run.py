@@ -232,6 +232,40 @@ class IcmRunTests(unittest.TestCase):
 
 
 
+    def test_stage_report_must_exist_at_manifest_transition_commit(self) -> None:
+        manifest_path = self.root / self.manifest
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        report_relative = (
+            Path("workspaces/nullwarden-engineering/stages/01-select/output")
+            / f"{RUN_ID}-01-select.md"
+        )
+        report_content = f"# Stage 01 report\n\nRun ID: {RUN_ID}\n"
+        manifest["events"] = [{
+            "sequence": 1,
+            "stage": "01-select",
+            "artifact": report_relative.as_posix(),
+            "artifact_sha256": __import__("hashlib").sha256(report_content.encode("utf-8")).hexdigest(),
+            "actor_login": IMPLEMENTER,
+            "completed_at": "2026-12-23T00:00:00Z",
+            "inputs": [],
+        }]
+        manifest["current_stage"] = "02-research"
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self.commit("append Stage 01 before artifact exists")
+
+        report_path = self.root / report_relative
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(report_content, encoding="utf-8")
+        head = self.commit("add delayed stage report")
+
+        errors = module.validate_append_only_manifest(
+            self.root, manifest_path, self.base_sha, head, manifest,
+        )
+        self.assertTrue(
+            any("did not exist at manifest transition commit" in error for error in errors),
+            errors,
+        )
+
     def test_append_only_history_rejects_rewriting_a_previous_event(self) -> None:
         manifest_path = self.root / self.manifest
         base_sha = self.base_sha
