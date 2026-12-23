@@ -309,7 +309,7 @@ def validate_append_only_manifest(
 
 def validate_manifest(
     root: Path, manifest: dict[str, Any], manifest_file: Path, *, integration: bool = False,
-    expected_head: str | None = None,
+    expected_head: str | None = None, expected_base: str | None = None,
 ) -> list[str]:
     errors: list[str] = []
 
@@ -333,6 +333,8 @@ def validate_manifest(
     base_sha = manifest.get("base_sha")
     check(isinstance(base_sha, str) and is_commit(root, base_sha),
           "base_sha must identify an available commit")
+    check(expected_base is None or base_sha == expected_base,
+          "manifest base_sha does not match the current pull request base SHA")
 
     events = manifest.get("events")
     if not isinstance(events, list):
@@ -674,7 +676,7 @@ def command_validate(args: argparse.Namespace) -> int:
     manifest, _ = read_manifest(root, args.manifest)
     errors = validate_manifest(
         root, manifest, args.manifest.resolve(), integration=args.integration,
-        expected_head=args.head_sha,
+        expected_head=args.head_sha, expected_base=args.base_sha,
     )
     if errors:
         for error in errors:
@@ -717,6 +719,7 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument("--manifest", type=Path, required=True)
     validate_parser.add_argument("--integration", action="store_true")
     validate_parser.add_argument("--head-sha")
+    validate_parser.add_argument("--base-sha")
     validate_parser.set_defaults(handler=command_validate)
     return parser
 
