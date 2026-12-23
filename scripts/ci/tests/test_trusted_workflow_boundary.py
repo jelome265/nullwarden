@@ -25,8 +25,9 @@ class TrustedWorkflowBoundaryTests(unittest.TestCase):
     def test_status_check_is_published_against_exact_pr_head(self) -> None:
         script = (ROOT / "scripts/ci/run_trusted_pr_gate.py").read_text(encoding="utf-8")
         self.assertIn('"head_sha": args.head_sha', script)
-        self.assertIn('"checks"', (ROOT / ".github/workflows/icm-integration.yml").read_text(encoding="utf-8"))
-        self.assertIn("checks: write", (ROOT / ".github/workflows/icm-integration.yml").read_text(encoding="utf-8"))
+        workflow = (ROOT / ".github/workflows/icm-integration.yml").read_text(encoding="utf-8")
+        self.assertIn("checks: write", workflow)
+        self.assertIn("actions: read", workflow)
 
 
 if __name__ == "__main__":

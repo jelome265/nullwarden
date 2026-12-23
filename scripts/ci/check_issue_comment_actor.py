@@ -34,10 +34,10 @@ def api_get(api_base: str, path: str, token: str) -> dict[str, object]:
     return value
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--event", type=Path, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         repo = os.environ.get("GITHUB_REPOSITORY", "")
         actor_login = os.environ.get("GITHUB_ACTOR", "")
