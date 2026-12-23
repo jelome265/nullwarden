@@ -8,6 +8,6 @@
 **Failure boundary:** Malformed/duplicate entries cause no partial mutation; values never appear in preview/errors.  
 **Canonical sources:**
 - [docs/security/cli-secret-exposure.md](../../docs/security/cli-secret-exposure.md)
-- [v1/06-environment-workflows/PLAN.md](v1/06-environment-workflows/PLAN.md)
+- [v1/06-environment-workflows/PLAN.md](../../v1/06-environment-workflows/PLAN.md)
 
 **Evidence:** No executable path exists at the documentation baseline.
