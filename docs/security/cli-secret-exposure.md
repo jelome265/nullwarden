@@ -37,11 +37,19 @@ Command arguments may be captured by shells, process listings, diagnostic tools,
 - The CLI must not print the final environment block.
 - Child exit and error reporting must not include secret values.
 
-## 5. Import rules
+## 5. Environment variables are not a confidential IPC channel
+
+Environment variables are a compatibility mechanism for applications that require them, not a protected secret transport. OWASP guidance advises avoiding environment variables where other delivery mechanisms are practical because values may be exposed through process inspection, child-process inheritance, crash dumps and application diagnostics. The exact exposure differs by operating system and privilege boundary; Nullwarden must not claim that an injected environment is isolated from same-user or privileged processes.
+
+The proposed run command is an explicit convenience for applications whose configuration interface requires environment variables. It is not a security upgrade over every alternative. The user must select the child executable and one profile deliberately. Nullwarden must not launch a shell, print the environment, persist an intermediate plaintext file, or pass values in argv. The child and descendants are trusted to receive those values.
+
+Potential OS-specific delivery alternatives (for example, inherited handles, pipes or access-controlled files) are not automatically safer or portable. They require a real application compatibility requirement, a separate threat analysis and tests. They are not a v1 implementation requirement until that decision is made.
+
+## 6. Import rules
 
 A dotenv import source is plaintext. The CLI must display the exact source path and destination profile before import; warn that the source remains plaintext and that import does not securely erase it; parse only the documented subset; reject duplicate keys and malformed entries rather than guessing; never execute shell syntax or interpolation; avoid printing parsed values in preview output; and apply the imported set atomically so malformed input cannot partially update the vault.
 
-## 6. Prohibited behavior
+## 7. Prohibited behavior
 
 - No verbose flag that prints secret-bearing structures.
 - No trace span that records secret values or passphrases.
