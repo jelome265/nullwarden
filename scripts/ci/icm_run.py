@@ -217,6 +217,87 @@ def require_non_evidence_change(root: Path, base_sha: str, candidate_sha: str, r
             evidence_only.append(path)
     if not evidence_only:
         fail("candidate SHA must contain an engineering change beyond ICM evidence artifacts")
+def validate_append_only_manifest(
+    root: Path, manifest_file: Path, base_sha: str, head_sha: str,
+    final_manifest: dict[str, Any],
+) -> list[str]:
+    """Require genesis plus exactly one immutable event append per manifest commit."""
+    errors: list[str] = []
+    relative = manifest_file.resolve().relative_to(root.resolve()).as_posix()
+    exists_at_base = subprocess.run(
+        ["git", "cat-file", "-e", f"{base_sha}:{relative}"],
+        cwd=root, check=False, capture_output=True,
+    ).returncode == 0
+    if exists_at_base:
+        return ["run manifest already exists at base revision; run IDs must be unique"]
+
+    commits = git(root, "log", "--reverse", "--format=%H", f"{base_sha}..{head_sha}", "--", relative).splitlines()
+    if not commits:
+        return ["run manifest has no committed transition history"]
+
+    previous: dict[str, Any] | None = None
+    immutable_fields = (
+        "schema_version", "run_id", "repository", "base_ref", "base_sha",
+        "created_by", "security_relevant",
+    )
+
+    for index, commit_sha in enumerate(commits, start=1):
+        changed = git(
+            root, "diff-tree", "--no-commit-id", "--name-only", "-r",
+            "--first-parent", commit_sha,
+        ).splitlines()
+        if changed != [relative]:
+            errors.append(
+                f"manifest history commit {commit_sha} must change only {relative}; got {changed}"
+            )
+            continue
+        try:
+            raw = git(root, "show", f"{commit_sha}:{relative}")
+            current = parse_json_no_duplicates(raw)
+        except (ValueError, json.JSONDecodeError) as exc:
+            errors.append(f"cannot parse manifest history at {commit_sha}: {exc}")
+            continue
+        if not isinstance(current, dict) or not isinstance(current.get("events"), list):
+            errors.append(f"manifest history at {commit_sha} is malformed")
+            continue
+
+        if previous is None:
+            if current["events"] != []:
+                errors.append("manifest genesis must contain no completed stage events")
+            if current.get("state") != "in_progress" or current.get("current_stage") != STAGES[0]:
+                errors.append("manifest genesis must begin in_progress at Stage 01")
+            if current.get("candidate_sha") is not None:
+                errors.append("manifest genesis must not contain a candidate SHA")
+        else:
+            for field in immutable_fields:
+                if current.get(field) != previous.get(field):
+                    errors.append(f"manifest history changed immutable field {field}")
+            previous_events = previous.get("events", [])
+            current_events = current["events"]
+            if len(current_events) != len(previous_events) + 1:
+                errors.append(
+                    f"manifest history commit {commit_sha} must append exactly one stage event"
+                )
+            elif current_events[:-1] != previous_events:
+                errors.append(
+                    f"manifest history commit {commit_sha} rewrote or removed a prior stage event"
+                )
+            if current.get("state") != expected_state(current_events):
+                errors.append(f"manifest history commit {commit_sha} has inconsistent state")
+            if current.get("current_stage") != expected_next(current_events):
+                errors.append(f"manifest history commit {commit_sha} has inconsistent current_stage")
+        previous = current
+
+    try:
+        head_raw = git(root, "show", f"{head_sha}:{relative}")
+        head_manifest = parse_json_no_duplicates(head_raw)
+        if head_manifest != final_manifest:
+            errors.append("working manifest does not match the committed PR-head manifest")
+    except (ValueError, json.JSONDecodeError) as exc:
+        errors.append(f"cannot parse PR-head manifest: {exc}")
+    return errors
+
+
 def validate_manifest(
     root: Path, manifest: dict[str, Any], manifest_file: Path, *, integration: bool = False,
     expected_head: str | None = None,
@@ -377,6 +458,14 @@ def validate_manifest(
               "candidate_sha must be an ancestor of the PR head")
 
     if integration:
+        if isinstance(base_sha, str) and is_commit(root, base_sha):
+            head = expected_head or git(root, "rev-parse", "HEAD")
+            try:
+                errors.extend(validate_append_only_manifest(
+                    root, manifest_file, base_sha, head, manifest,
+                ))
+            except ValueError as exc:
+                errors.append(f"append-only manifest validation failed: {exc}")
         check(computed_state == "ready_for_integration",
               "integration blocked: all nine stages and a passing verification are required")
         check(expected_current is None,
