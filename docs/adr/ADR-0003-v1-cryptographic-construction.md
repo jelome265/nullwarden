@@ -1,14 +1,14 @@
 # ADR-0003: V1 cryptographic construction
 
-**Status:** Accepted as implementation direction; performance gate remains  
+**Status:** Proposed — pending Phase 02 research, benchmark and repository-owner approval  
 **Date:** 2026-12-23  
-**Decision owner:** Repository owner
+**Decision owner:** Repository owner (approval pending)
 
 ## Context
 
 The vault must protect a local encrypted snapshot against offline file acquisition. Users supply a memorable passphrase, so a fast general-purpose hash is not suitable for deriving the encryption key. The chosen AEAD needs confidentiality and integrity with random per-write nonces.
 
-## Decision
+## Proposed decision
 
 Use Argon2id v1.3 for passphrase-based key derivation; 16-byte cryptographically random salt; a 32-byte derived key; XChaCha20-Poly1305 authenticated encryption; a 24-byte fresh random nonce for every encryption; authenticated associated data binding the format version and cryptographic metadata; secret-aware memory wrappers and best-effort zeroization.
 

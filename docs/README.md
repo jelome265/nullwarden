@@ -23,7 +23,7 @@ A higher-ranked source wins only for the subject it governs. External specificat
 | Subject | Canonical location | Authority |
 |---|---|---|
 | Product definition | product/product-definition.md | Product intent and user problem |
-| V1 scope | product/v1-scope.md | Binding v1 inclusion and exclusion boundary |
+| V1 scope | product/v1-scope.md | User-decided boundaries and proposed capability set |
 | Terminology | product/glossary.md | Shared definitions |
 | System architecture | architecture/system-architecture.md | Component and runtime boundaries |
 | Data model | architecture/data-model.md | Vault plaintext domain shape |

@@ -1,14 +1,14 @@
 # ADR-0004: Single encrypted vault snapshot
 
-**Status:** Accepted for v1  
+**Status:** Proposed — requires review during Phase 03  
 **Date:** 2026-12-23  
-**Decision owner:** Repository owner
+**Decision owner:** Repository owner (approval pending)
 
 ## Context
 
 V1 stores a small set of named application secrets grouped into profiles on one local machine. A database, append-only journal, sync protocol, or per-entry file store would add operational and consistency complexity without a current requirement.
 
-## Decision
+## Proposed decision
 
 Store the complete vault payload as one authenticated encrypted snapshot. Each mutation decrypts, validates, changes the domain object, serializes, encrypts with a new nonce, and atomically replaces the file under an exclusive lock.
 

@@ -14,9 +14,9 @@ The product solves a narrow developer workflow problem: application secrets are 
 
 ## 2. Primary user and job
 
-The primary v1 user is a developer or technical operator who manages secrets for local application development, testing, and other explicitly local command workflows.
+Working hypothesis: the primary v1 user is a developer or technical operator who manages secrets for local application development, testing, and other explicitly local command workflows. Validate this user/job assumption before treating it as a market fact.
 
-The user's job is to:
+A proposed core job-to-be-done is to:
 
 1. create a vault protected by a strong passphrase;
 2. create named profiles that represent a project or deployment context;

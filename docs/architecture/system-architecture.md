@@ -1,6 +1,6 @@
 # System architecture
 
-**Architecture status:** Accepted v1 target architecture  
+**Architecture status:** Proposed v1 target architecture, consistent with the user-specified Core/CLI and local-only boundaries  
 **Deployment model:** One local CLI process; one encrypted vault file; no remote service.
 
 ## 1. Runtime topology

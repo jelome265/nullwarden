@@ -1,6 +1,6 @@
 # Cryptography and key management
 
-**Status:** Accepted v1 design direction; concrete crate versions and parameter performance require Phase 02 validation.
+**Status:** Proposed v1 design direction; algorithm choice, crate versions and parameter performance require Phase 02 validation and explicit decision.
 
 ## 1. Design requirements
 

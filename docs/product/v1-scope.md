@@ -1,9 +1,11 @@
 # V1 product scope
 
-**Status:** Binding scope baseline  
+**Status:** Boundary baseline; detailed command/capability set is proposed pending product confirmation  
 **Release target:** A secure, usable local secrets workflow built from Nullwarden Core and Nullwarden CLI.
 
-## 1. In-scope capabilities
+## 1. User-decided boundary and proposed capabilities
+
+The user explicitly specified local-only v1, Rust, and two deliverables: Core and CLI. The detailed capabilities below are engineering recommendations to make the product useful; they are not all separately confirmed user requirements. Confirm consequential command/data-loss behavior before treating each as binding.
 
 ### Vault lifecycle
 
@@ -42,7 +44,7 @@ Profiles are organizational and selection boundaries; they are not OS security p
 - Keep child stdout/stderr connected to the caller unless the user explicitly redirects them.
 - Do not create a plaintext file as an intermediate representation.
 
-## 2. V1 command contract (proposed CLI surface)
+## 2. Candidate CLI surface (proposal)
 
 The exact Clap syntax is finalized during the CLI phase, but the capability boundary is:
 
@@ -87,7 +89,7 @@ The v1 profile/secret model is portable across supported OS process environments
 
 The implementation phase must test this contract on every supported OS before release. Any exception must be recorded as an explicit platform limitation.
 
-## 5. Acceptance boundary
+## 5. Proposed acceptance boundary
 
 V1 is not complete merely because CRUD works. It requires:
 
