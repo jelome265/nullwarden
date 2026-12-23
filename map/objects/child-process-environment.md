@@ -5,6 +5,6 @@
 **Relationships:** CLI process; profile; secret.  
 **Canonical sources:**
 - [docs/security/cli-secret-exposure.md](../../docs/security/cli-secret-exposure.md)
-- [v1/06-environment-workflows/PLAN.md](v1/06-environment-workflows/PLAN.md)
+- [v1/06-environment-workflows/PLAN.md](../../v1/06-environment-workflows/PLAN.md)
 
 **Note:** Environment values are inherited by descendants and may be visible to same-user/privileged processes.

@@ -8,6 +8,6 @@
 **Failure boundary:** Do not print final environment; do not place secrets in argv; child spawn errors disclose no values.  
 **Canonical sources:**
 - [docs/security/cli-secret-exposure.md](../../docs/security/cli-secret-exposure.md)
-- [v1/06-environment-workflows/PLAN.md](v1/06-environment-workflows/PLAN.md)
+- [v1/06-environment-workflows/PLAN.md](../../v1/06-environment-workflows/PLAN.md)
 
 **Evidence:** No executable path exists at the documentation baseline.
