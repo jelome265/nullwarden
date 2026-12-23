@@ -262,6 +262,8 @@ def validate_append_only_manifest(
             continue
 
         if previous is None:
+            if set(changed) != {relative}:
+                errors.append("manifest genesis commit must create only the empty run manifest")
             if current["events"] != []:
                 errors.append("manifest genesis must contain no completed stage events")
             if current.get("state") != "in_progress" or current.get("current_stage") != STAGES[0]:
