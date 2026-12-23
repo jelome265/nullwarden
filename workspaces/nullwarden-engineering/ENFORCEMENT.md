@@ -51,7 +51,7 @@ python3 scripts/ci/icm_run.py complete \
   --actor-login <github-login>
 ```
 
-Each successful transition records the artifact path, SHA-256, actor declaration, time, stage-specific evidence and the full preceding handoff list. Commit the report and updated manifest together. A later edit to a recorded report makes validation fail.
+Each successful transition records the artifact path, SHA-256, actor declaration, time, stage-specific evidence and the full preceding handoff list. Commit the report and updated manifest together, or commit the report first and then commit only the manifest update. Every manifest commit after genesis must append exactly one event; prior events and immutable run metadata cannot be rewritten. A manifest commit may contain only the manifest and that transition's report. A later edit to a recorded report makes validation fail.
 
 ## 4. Candidate revision protocol
 
@@ -117,9 +117,9 @@ Do not use the implementation author as a review substitute. A reviewer must be 
 
 ## 8. Trust boundaries
 
-- Local `--actor-login` is a declaration, not cryptographic identity proof. The human review gate independently binds the Stage 06 auditor to GitHub.
+- Local `--actor-login` is a declaration. At PR integration, the reviewer gate binds the genesis `created_by` and each appended event's `actor_login` to the GitHub author/committer identity on the corresponding manifest commit. Stage 05/07 actors must also match the GitHub identity on their candidate code commit.
 - GitHub review is checked against the exact current PR head. Approval of an earlier commit is stale.
 - Branch protection is the server-side barrier. Without it, users with direct push rights can bypass PR checks.
-- Hashes prove report bytes have not changed since they were recorded; append-only Git history prevents a later manifest commit from rewriting previously recorded events. Neither proves report claims are true.
+- Hashes prove report bytes have not changed since they were recorded; append-only Git history prevents a later manifest commit from rewriting previously recorded events. GitHub commit identity checks bind declared stage actors to transition commits. None of these checks proves report claims are true.
 - The workflow cannot prove an agent's hidden reasoning or prevent dishonest reporting. It rejects missing/inconsistent evidence and requires a separate human reviewer before integration.
 - Rust CI is conditional until Rust product packages exist. Phase 01 must add the additional dependency, licence, secret, SAST and supply-chain checks specified by its plan; later phases add fuzz and platform tests.
