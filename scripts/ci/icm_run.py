@@ -217,3 +217,111 @@ def require_non_evidence_change(root: Path, base_sha: str, candidate_sha: str, r
             evidence_only.append(path)
     if not evidence_only:
         fail("candidate SHA must contain an engineering change beyond ICM evidence artifacts")
+def validate_manifest(
+    root: Path, manifest: dict[str, Any], manifest_file: Path, *, integration: bool = False,
+    expected_head: str | None = None,
+) -> list[str]:
+    errors: list[str] = []
+
+    def check(condition: bool, message: str) -> None:
+        if not condition:
+            errors.append(message)
+
+    if manifest.get("schema_version") != SCHEMA_VERSION:
+        errors.append(f"unsupported manifest schema_version: {manifest.get('schema_version')!r}")
+        return errors
+    run_id = manifest.get("run_id")
+    if not isinstance(run_id, str) or not RUN_ID_RE.fullmatch(run_id):
+        errors.append("invalid run_id")
+        return errors
+    if manifest_file.resolve() != manifest_path(root, run_id).resolve():
+        errors.append("manifest path does not match its run_id")
+    if not isinstance(manifest.get("repository"), str) or "/" not in manifest["repository"]:
+        errors.append("manifest repository must be owner/name")
+    if manifest.get("base_ref") != "main":
+        errors.append("base_ref must be main for integration")
+    base_sha = manifest.get("base_sha")
+    check(isinstance(base_sha, str) and is_commit(root, base_sha),
+          "base_sha must identify an available commit")
+
+    events = manifest.get("events")
+    if not isinstance(events, list):
+        errors.append("events must be an array")
+        return errors
+    check(len(events) <= MAX_EVENTS, f"run exceeds maximum event count ({MAX_EVENTS})")
+    implementation_authors: set[str] = set()
+    candidate_sha: str | None = None
+    latest_audit_sha: str | None = None
+    prior_events: list[dict[str, Any]] = []
+
+    for index, event in enumerate(events):
+        if not isinstance(event, dict):
+            errors.append(f"event {index + 1} must be an object")
+            break
+        expected_stage = expected_next(prior_events)
+        check(event.get("sequence") == index + 1,
+              f"event {index + 1}: sequence must be {index + 1}")
+        check(event.get("stage") == expected_stage,
+              f"event {index + 1}: invalid transition; expected {expected_stage}, got {event.get('stage')}")
+        stage = event.get("stage")
+        if stage not in STAGES:
+            errors.append(f"event {index + 1}: unknown stage {stage!r}")
+            break
+        actor = event.get("actor_login")
+        check(isinstance(actor, str) and LOGIN_RE.fullmatch(actor) is not None,
+              f"event {index + 1}: actor_login is invalid")
+        artifact = event.get("artifact")
+        check(isinstance(artifact, str), f"event {index + 1}: artifact path is required")
+        inputs = event.get("inputs")
+        expected_inputs = [
+            {"sequence": prior["sequence"], "stage": prior["stage"],
+             "artifact": prior["artifact"], "sha256": prior["artifact_sha256"]}
+            for prior in prior_events
+        ]
+        check(inputs == expected_inputs, f"event {index + 1}: incomplete or altered handoff inputs")
+
+        event_candidate = event.get("candidate_sha")
+        reviewer_login = event.get("reviewer_login")
+        implementation_changed = event.get("implementation_changed")
+        result = event.get("result")
+        try:
+            _, actual_hash = validate_report(
+                root, run_id, stage, artifact, event_candidate, reviewer_login,
+                event.get("source_candidate_sha"),
+            )
+            check(event.get("artifact_sha256") == actual_hash,
+                  f"event {index + 1}: artifact hash mismatch: {artifact}")
+        except ValueError as exc:
+            errors.append(f"event {index + 1}: {exc}")
+
+        if stage == "05-implement":
+            check(isinstance(event_candidate, str) and is_commit(root, event_candidate),
+                  "Stage 05 must record an available candidate commit SHA")
+            if isinstance(event_candidate, str) and is_commit(root, event_candidate):
+                check(isinstance(base_sha, str) and is_ancestor(root, base_sha, event_candidate),
+                      "Stage 05 candidate must descend from base_sha")
+                if isinstance(base_sha, str):
+                    try:
+                        require_non_evidence_change(root, base_sha, event_candidate, run_id)
+                    except ValueError as exc:
+                        errors.append(str(exc))
+                candidate_sha = event_candidate
+                if isinstance(actor, str):
+                    implementation_authors.add(actor.lower())
+        elif stage == "06-audit":
+            check(candidate_sha is not None and event_candidate == candidate_sha,
+                  "Stage 06 must audit the current implementation candidate SHA")
+            check(isinstance(reviewer_login, str) and LOGIN_RE.fullmatch(reviewer_login) is not None,
+                  "Stage 06 must record reviewer_login")
+            if isinstance(reviewer_login, str):
+                check(reviewer_login.lower() not in implementation_authors,
+                      "Stage 06 reviewer must differ from every recorded implementation author")
+                check(isinstance(actor, str) and reviewer_login.lower() == actor.lower(),
+                      "Stage 06 actor_login must be the declared reviewer_login")
+            if event_candidate == candidate_sha:
+                latest_audit_sha = event_candidate
+        elif stage == "07-remediate":
+            check(isinstance(implementation_changed, bool),
+                  "Stage 07 must declare implementation_changed as a boolean")
+            check(event.get("source_candidate_sha") == candidate_sha,
+                  "Stage 07 must identify the candidate SHA that its source audit covered")
