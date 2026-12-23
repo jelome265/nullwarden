@@ -1,7 +1,7 @@
 # Nullwarden V1 open product and architecture decisions
 
-**Purpose:** distinguish the user's explicit requirements from engineering proposals that still need a decision.  
-**Status:** Open decision register. The presence of a recommendation is not approval.
+**Purpose:** distinguish the user's explicit requirements and accepted architecture decisions from proposals that still need a decision.  
+**Status:** Open decision register; approval record updated 2026-12-23.
 
 ## 1. Confirmed product boundaries
 
@@ -19,9 +19,20 @@ These are directly specified by the repository owner:
 
 These requirements govern later proposals. A future cloud plan is not a v1 requirement.
 
-## 2. Candidate capability decisions
+## 2. Accepted architecture decisions
 
-The following are design recommendations, not independently confirmed feature requirements.
+The repository owner explicitly approved ADR-0001 through ADR-0004 on 2026-12-23. The following register entries now reflect that decision:
+
+| ID | Decision | Accepted outcome | Remaining engineering gates |
+|---|---|---|---|
+| NW-DEC-008 | Vault storage | One complete authenticated encrypted snapshot; each mutation rewrites the snapshot using a fresh nonce and atomic replacement under exclusive serialization, as specified by ADR-0004 | Phase 03: bounded format, locking, crash-safety, platform behavior, failure preservation and tests |
+| NW-DEC-009 | Cryptography | Argon2id v1.3 for passphrase-based key derivation and XChaCha20-Poly1305 for authenticated encryption, as specified by ADR-0003 | Phase 02: primary-source review, exact maintained crate/version selection, parameter benchmarking, test vectors, negative tests and security review |
+
+Approval does not mean implementation exists, exact crate versions are selected, candidate KDF costs have passed target-hardware benchmarks, the proposed envelope is frozen, or runtime security controls are verified. Do not silently broaden the accepted ADR text.
+
+## 3. Candidate capability decisions
+
+The following remain proposals or open decisions; approval of ADR-0001 through ADR-0004 does not approve them.
 
 | ID | Decision | Current recommendation | Trade-off / reason | Decision state |
 |---|---|---|---|---|
@@ -32,13 +43,11 @@ The following are design recommendations, not independently confirmed feature re
 | NW-DEC-005 | Passphrase prompt | Prompt per CLI invocation; no persistent daemon or unlocked session | Smaller exposure window and no session management; more prompts | Proposed |
 | NW-DEC-006 | Recovery | No vendor recovery or escrow in v1 | Keeps the zero-knowledge/local boundary simple; passphrase loss means permanent loss | Proposed; high-impact |
 | NW-DEC-007 | Secret value types | UTF-8 text only for v1 | Fits environment variables and portable process APIs; binary secrets deferred | Proposed |
-| NW-DEC-008 | Vault storage | One encrypted snapshot file | Simple backup and atomic snapshot; each write rewrites full payload; rollback detection absent | Proposed; ADR-0004 pending |
-| NW-DEC-009 | Cryptography | Argon2id + an AEAD construction selected after research | Protects copied vault files while balancing offline-guessing cost and local usability | Proposed; ADR-0003 pending |
 | NW-DEC-010 | Supported platforms | Decide only after prompt, permissions, locking and atomic replacement behavior are proven | Avoid promising unsupported filesystem or terminal semantics | Open |
 | NW-DEC-011 | Secret naming rules | Portable environment variable identifiers | Avoids platform case-collision and invalid process environment names | Proposed |
 | NW-DEC-012 | Default vault path | OS convention with user override | Usability vs surprising file placement; exact OS support not yet selected | Open |
 
-## 3. Recommended V1 priority
+## 4. Recommended V1 priority
 
 The minimum coherent vertical slice should prove:
 1. create a local encrypted vault;
@@ -53,9 +62,9 @@ Profiles and child-process injection are strong candidates because they make env
 
 Do not add secret history, audit events, clipboard, autotype, GUI, plugin framework, key rotation scheduler, cloud, sharing, team roles or a daemon without evidence of a v1 need.
 
-## 4. Decision protocol
+## 5. Decision protocol
 
-For every item:
+For every new or changed decision:
 - record the human decision and date;
 - update this table;
 - update the owning canonical contract;
@@ -63,8 +72,8 @@ For every item:
 - update phase acceptance and security controls;
 - re-run the relevant ICM audit and verification.
 
-A commit authored by an agent, phase plan, test, or existing wording does not count as approval by the repository owner.
+A commit authored by an agent, phase plan, test, or existing wording does not count as approval by the repository owner. The 2026-12-23 approval is explicitly recorded in docs/adr/README.md and applies to ADR-0001 through ADR-0004 only.
 
-## 5. Release-blocking unresolved decisions
+## 6. Release-blocking unresolved decisions
 
-Before implementing a persisted v1 vault format, NW-DEC-008 and NW-DEC-009 must be decided. Before declaring supported platforms, NW-DEC-010 and NW-DEC-012 must be evidenced. Before claiming a finished v1 workflow, confirm the final CLI capability set and whether dotenv import is included.
+Before declaring supported platforms, NW-DEC-010 and NW-DEC-012 must be evidenced. Before claiming a finished v1 workflow, confirm the final CLI capability set and whether dotenv import is included. Other proposals above remain unapproved until the repository owner explicitly decides them.
