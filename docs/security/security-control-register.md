@@ -30,15 +30,15 @@ A contract does not prove implementation. A test proves only the path and proper
 | NW-SEC-004 | Secret values are not disclosed by default output, list, diagnostics, or error handling | CLI exposure; error/logging | Capture stdout/stderr tests with canary values |
 | NW-SEC-005 | Vault files and temporary artifacts are access-restricted and mutations preserve the last valid vault | Architecture; file format | Permission tests, concurrent mutation tests, crash/failure injection |
 | NW-SEC-006 | Untrusted vault data and metadata are strictly bounded before KDF, allocation, or domain use | File format; threat model | Malformed-file, oversized-input, unknown-version/profile and fuzz tests |
-| NW-SEC-007 | Process injection exposes only the explicitly selected profile and documents inherited environment risk | V1 scope; CLI exposure | Child-process environment integration tests |
-| NW-SEC-008 | Import and explicit reveal operations do not silently persist or spread plaintext | V1 scope; CLI exposure | Import parser tests, argv/history checks, output capture and user-warning checks |
+| NW-SEC-007 | If NW-DEC-003 is accepted, process injection exposes only the explicitly selected profile and documents inherited environment risk | V1 scope; CLI exposure | Child-process environment integration tests |
+| NW-SEC-008 | If NW-DEC-002 and/or NW-DEC-004 are accepted, reveal/import operations do not silently persist or spread plaintext | V1 scope; CLI exposure | Relevant reveal/import tests, argv/history checks, output capture and user-warning checks |
 | NW-SEC-009 | Dependencies, build workflows, and release artifacts remain attributable and policy-checked | Dependency policy | Locked build, advisory/license/source checks, secret scanning, artifact provenance |
 | NW-SEC-010 | Failures preserve confidentiality, integrity, availability of the previous vault, and clear error semantics | Error/logging; architecture | Failure matrix, I/O fault tests, audit and verification evidence |
 
 ## 3. Ownership
 
 - Core engineering owns cryptography, parsing, data model, persistence, and secret-memory controls.
-- CLI engineering owns input/output, process injection, confirmations, and disclosure behavior.
+- CLI engineering owns input/output, confirmations, and disclosure behavior; process-injection/import controls apply only if those product decisions are accepted.
 - Release engineering owns dependency, workflow, provenance, and artifact evidence.
 - The human repository owner approves product scope, consequential architecture decisions, risk acceptance, release readiness, and direct-main integration decisions.
 

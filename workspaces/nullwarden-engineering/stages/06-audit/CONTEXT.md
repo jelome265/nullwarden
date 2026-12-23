@@ -5,6 +5,7 @@
 ## Inputs
 
 - Working: brief, plan, research, investigation and implementation report.
+- Conditional re-audit inputs: preceding Stage 06 audit, Stage 07 remediation report and regression evidence for every finding changed.
 - Reference: engineering-review and applicable security/offensive skills.
 - Reference: canonical product, architecture, file-format and control documents.
 - Reference: references/audit-template.md.
@@ -23,6 +24,8 @@
 10. Write audit report and explicit next-stage handoff.
 
 ## Independence
+
+A formal independent audit must be performed by a reviewer who did not author the implementation under review. A self-review or a second pass by the same agent may identify defects, but it must be labelled preliminary/non-independent and does not satisfy an independent-review exit criterion. Never claim independence based solely on a different tool or separate report file.
 
 Do not audit only the implementation report. Reconstruct and inspect the code yourself. CI is supporting evidence, not semantic correctness proof.
 

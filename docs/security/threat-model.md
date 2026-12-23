@@ -14,7 +14,7 @@
 | Master passphrase | Confidentiality | Hidden prompt; never persisted or logged |
 | Derived encryption key | Confidentiality | Narrow lifetime; guarded memory; zeroization best effort |
 | Vault file | Integrity and availability | AEAD, bounded parser, atomic write, mutation lock |
-| Executed child process | Correct scoped secret delivery | Explicit profile selection and deterministic environment policy |
+| Optional child process (NW-DEC-003) | Correct scoped secret delivery | Explicit profile selection and deterministic environment policy, if accepted |
 | Build and release artifacts | Integrity and provenance | Locked dependencies and CI/release evidence |
 
 ## 2. Adversaries
@@ -47,7 +47,7 @@ Every boundary must define valid input, size limits, failure behavior, and the s
 - Resource-affecting metadata cannot select unbounded KDF work or allocation.
 - Plaintext values are not emitted by normal diagnostics or list commands.
 - The CLI does not require secret values or passphrases in process arguments.
-- A child process receives only the selected profile's values.
+- If NW-DEC-003 is accepted, a child process receives only the selected profile's values.
 - Failed writes do not corrupt the last valid vault.
 - Dependency and build changes are attributable and reviewed.
 
@@ -55,14 +55,14 @@ Every boundary must define valid input, size limits, failure behavior, and the s
 
 | ID | Scenario | Required behavior |
 |---|---|---|
-| T-01 | Attacker copies vault file | Offline guessing is made expensive by Argon2id; ciphertext remains authenticated |
+| T-01 | Attacker copies vault file | Offline guessing is made expensive by the selected approved password KDF; ciphertext remains authenticated |
 | T-02 | Attacker changes salt, nonce, algorithm, or ciphertext | Header validation or AEAD authentication rejects the vault |
 | T-03 | Attacker crafts huge KDF parameters | Unknown profile is rejected before KDF allocation |
 | T-04 | Attacker supplies oversized/deep malformed file | Bounded parser rejects before unbounded allocation |
 | T-05 | Wrong passphrase | Uniform unlock failure; no partial plaintext |
 | T-06 | CLI prints secret in debug/error output | Redaction tests and typed errors prevent disclosure |
 | T-07 | User supplies secret as an argv value | CLI interface provides prompt/stdin path and does not define plaintext argv support |
-| T-08 | Child receives unrelated profiles | Run command injects only one selected profile |
+| T-08 | Child receives unrelated profiles | If NW-DEC-003 is accepted, run injects only one selected profile |
 | T-09 | Two writers mutate at once | Exclusive lock and reload-after-lock prevent lost updates |
 | T-10 | Process crashes during replacement | Temporary write and atomic replacement preserve prior valid state |
 | T-11 | Dependency/workflow compromised | Dependency policy, scanners, locked builds, narrow CI permissions and release attribution |

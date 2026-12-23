@@ -4,13 +4,13 @@
 
 ## 1. Security and privacy
 
-- Persisted profile names, secret names and values are encrypted together.
+- Secret values are encrypted at rest. If the optional profile model is accepted, profile names and secret names must also remain inside the encrypted payload.
 - A copied vault does not reveal plaintext without a successful offline passphrase guess.
 - All vault ciphertext and authenticated header metadata are integrity-protected.
 - Untrusted metadata cannot select arbitrary KDF resource parameters.
 - Passphrases and secret values are absent from command arguments, default output, diagnostics and logs.
 - Runtime use requires no Nullwarden-operated server, network, account, telemetry or update check.
-- Same-user/privileged process inspection and child-process environment exposure are documented residual risks.
+- Same-user/privileged process inspection is a residual risk; child-process environment exposure is additionally conditional on accepting NW-DEC-003.
 
 ## 2. Data integrity and durability
 
@@ -37,7 +37,7 @@ Record:
 
 Set a user-experience budget and safe memory ceiling from measured results before release. A slow benchmark is not solved by silently lowering KDF cost without security review.
 
-For the encrypted snapshot model, measure open/decrypt/serialize/encrypt/write latency at representative vault sizes. Use measurements to set limits. Do not introduce a database or journal pre-emptively.
+If the single-snapshot model in NW-DEC-008 is accepted, measure open/decrypt/serialize/encrypt/write latency at representative vault sizes. Use measurements to set limits. Do not introduce a database or journal pre-emptively.
 
 ## 4. Resource bounds
 
@@ -56,7 +56,7 @@ Reject over-limit inputs before unbounded allocation or expensive derivation. Li
 
 ## 5. Portability
 
-A platform is supported only after the relevant CLI, terminal, permission, locking, atomic replacement and child-process tests pass on that platform. Do not equate compilation with operational support.
+A platform is supported only after the relevant CLI, terminal, permission and locking tests pass on that platform. Child-process tests are also required if NW-DEC-003 is accepted. Do not equate compilation with operational support.
 
 The default vault path and directory/file permissions must follow platform conventions, and an explicit path override must remain available for testing and advanced users.
 
