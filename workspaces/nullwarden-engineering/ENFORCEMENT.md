@@ -51,7 +51,7 @@ python3 scripts/ci/icm_run.py complete \
   --actor-login <github-login>
 ```
 
-Each successful transition records the artifact path, SHA-256, actor declaration, time, stage-specific evidence and the full preceding handoff list. Commit the report and updated manifest together, or commit the report first and then commit only the manifest update. Every manifest commit after genesis must append exactly one event; prior events and immutable run metadata cannot be rewritten. A manifest commit may contain only the manifest and that transition's report. A later edit to a recorded report makes validation fail.
+Each successful transition records the artifact path, SHA-256, actor declaration, time, stage-specific evidence and the full preceding handoff list. Commit the report and updated manifest together, or commit the report first and then commit only the manifest update. Every manifest commit after genesis must append exactly one event; prior events and immutable run metadata cannot be rewritten. A manifest commit may contain only the manifest and that transition's report. CI confirms that the report is present with the recorded digest in that manifest commit's tree. A later edit to a recorded report makes validation fail.
 
 ## 4. Candidate revision protocol
 
