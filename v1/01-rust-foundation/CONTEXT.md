@@ -1,9 +1,9 @@
 # Phase context — Rust workspace foundation
 
-**Status:** Planned. This phase has not been implemented or verified by the existence of this plan.
+**Status:** ACTIVE. Implementation is authorized to begin through the engineering ICM; this status does not claim that implementation or verification has occurred.
 
 ## Inputs
-Two-package Cargo workspace, pinned toolchain, strict lints, dependency policy, CI.
+Two-package Cargo workspace, pinned toolchain, strict lints, dependency policy, CI. Phase 00's owner-authorized transition is recorded; its independent semantic audit and fresh-agent cold-start exceptions remain open and must not be represented as passed.
 
 Load this phase's PLAN.md, the canonical documents named by that plan, and the relevant ICM stage artifacts only. Do not load every phase's corpus.
 

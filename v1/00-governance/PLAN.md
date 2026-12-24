@@ -1,6 +1,6 @@
 # Phase 00 — Governance and documentation baseline
 
-**Status:** IN PROGRESS  
+**Status:** CLOSED — OWNER-AUTHORIZED TRANSITION; VERIFICATION EXCEPTIONS OPEN  
 **Goal:** Establish the source-of-truth corpus and an executable ICM workflow before product code is written.
 
 ## Scope
@@ -10,41 +10,45 @@
 - Threat model, cryptographic proposal, security control register and CLI disclosure contract.
 - Nine ICM stages, shared context routers and stage outputs.
 - Nullwarden-specific defensive security, offensive security, engineering review and context-loading skills.
-- V1 phases 00–08 with prerequisites, deliverables and exit evidence.
+- V1 phases 00–08 with prerequisites, controls, tests, exit evidence and deferred work.
 - System Map schema and object/process/effect routes.
 - Mechanical Markdown-reference and ICM structure validation.
 
-## Work breakdown
+## Delivered work
 
-1. Inspect current repository, license and existing branch state; preserve existing MIT license.
-2. Establish one root authority and routing hierarchy.
-3. Separate explicit user requirements from recommendations and open decisions.
-4. Define product, architecture, data-model, vault-format and security contracts.
-5. Establish the nine-stage ICM and exact handoff artifacts.
-6. Adapt relevant Sitolo skills and shared context; do not copy unrelated SME/commercial assumptions.
-7. Produce phase contracts with prerequisites, controls, tests, exit criteria and deferred work.
-8. Add map cards; mark all non-implemented objects and flows ghost.
-9. Implement documentation integrity checker and tests.
-10. Inspect remote tree, required paths, relative links and decision statuses.
-11. Record all ICM stages and unresolved verification gates.
+1. Inspected repository, license and branch state; preserved the MIT license.
+2. Established root authority and routing hierarchy.
+3. Separated explicit user requirements from recommendations and open decisions.
+4. Defined product, architecture, data-model, vault-format and security contracts.
+5. Established the nine-stage ICM and exact handoff artifacts.
+6. Adapted relevant security/engineering skills and shared context.
+7. Produced phase contracts with prerequisites, controls, tests, exit criteria and deferred work.
+8. Added map cards; marked non-implemented objects and flows ghost.
+9. Implemented documentation integrity checker and tests.
+10. Inspected remote tree, required paths, relative links and decision statuses.
+11. Recorded automated verification and the remaining independent-review gates.
 
-## Non-goals
+## Verification evidence
 
-No Rust Core/CLI product implementation, cryptographic dependency selection, vault-format serialization, product CI/build workflow or release packaging. A narrowly scoped documentation-only integrity workflow executes the Phase 00 checker on clean GitHub runners; it does not build or release product code.
+The documentation baseline records GitHub Actions run [51311070190](https://github.com/jelome265/nullwarden/actions/runs/51311070190): 5/5 checker tests passed; 115 required paths present; 133 Markdown documents scanned; 51 local references inspected with no errors; 9 ICM stages, 9 V1 phases and map inventory 8/6/4. The MIT license was preserved.
 
-## Current progress
+This is documentation-integrity evidence only. It is not product build/test evidence, an independent semantic audit, or proof that runtime security controls are implemented.
 
-Canonical docs, ICM scaffold, skills, phase plans, System Map, checker and run reports are present. Five checker unit tests pass on a clean GitHub runner. The exact run reported 115 required paths, 133 Markdown files, 51 local references, 9 stages, 9 phases and map counts of 8/6/4. Three initial relative map links and several proposal/status contradictions were corrected.
+## Owner-authorized transition
 
-Remaining: independent semantic audit by someone other than the implementation author and a fresh-agent cold-start task. The second-pass review performed by the implementation author is explicitly not independent. Phase 00 is not complete.
+The repository owner has explicitly authorized Phase 00 to close for delivery sequencing, with the two outstanding verification items below carried as open exceptions. This is an administrative transition decision. It does not represent those checks as passed, does not modify historical ICM stage records, and does not waive ICM requirements for implementation runs or the V1 release.
 
-## Exit criteria
+## Outstanding verification exceptions
 
-- Canonical index and root/workspace routing are complete.
-- Nine stage contexts/templates/output folders exist.
-- Skills and all eight implementation-phase plans exist.
-- Checker detects missing required paths and invalid local references.
-- No false implementation or human-approval claims exist.
-- Fresh agent completes a bounded cold-start task using routed context.
-- Independent audit of docs/ICM is recorded and all required remediation re-audited.
-- Stage 08 verifies the exact final candidate revision.
+1. **Independent semantic audit:** A reviewer other than the documentation implementation author has not yet completed and recorded a revision-bound audit of the docs/ICM.
+2. **Fresh-agent cold-start:** A fresh agent has not yet completed a bounded task using only the repository's root/workspace/stage routing.
+
+These exceptions remain open until evidence is recorded and findings, if any, are remediated and re-audited. They must be resolved or explicitly accepted by the owner before V1 release; Phase 01 work may proceed.
+
+## Exit disposition
+
+- Documentation baseline and automated integrity checks: DELIVERED / VERIFIED WITHIN THEIR TEST SCOPE.
+- Independent semantic audit: NOT EVIDENCED.
+- Fresh-agent cold-start: NOT EVIDENCED.
+- Phase status: CLOSED BY OWNER-AUTHORIZED TRANSITION WITH VERIFICATION EXCEPTIONS; NOT FULLY VERIFIED.
+- Product implementation: NOT STARTED by this phase.
