@@ -1,3 +1,7 @@
+//! Integration smoke tests for the Nullwarden CLI.
+
+#![forbid(unsafe_code)]
+
 use std::io;
 use std::process::Command;
 
