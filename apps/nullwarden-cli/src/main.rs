@@ -1,4 +1,6 @@
-//! Nullwarden CLI entry point.\n\n#![forbid(unsafe_code)]
+//! Nullwarden CLI entry point.
+
+#![forbid(unsafe_code)]
 
 use std::env;
 use std::ffi::OsStr;
