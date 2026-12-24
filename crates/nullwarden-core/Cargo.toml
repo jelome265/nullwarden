@@ -1,0 +1,11 @@
+[package]
+name = "nullwarden-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Local secrets vault domain and security core for Nullwarden"
+publish = false
+
+[lints]
+workspace = true

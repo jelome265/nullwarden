@@ -33,8 +33,9 @@ Encryption does not make a compromised host trustworthy. See the [threat model](
 ## Repository structure
 
 ```text
-apps/nullwarden-cli/       CLI application (planned)
-crates/nullwarden-core/    Core library (planned)
+Cargo.toml                 Rust workspace root
+apps/nullwarden-cli/       CLI application (Phase 01 help-only skeleton)
+crates/nullwarden-core/    Core library (Phase 01 skeleton)
 docs/                      Canonical product, architecture and engineering contracts
 v1/                        Ordered v1 phase plans and evidence
 workspaces/                ICM workflow and stage-specific context
@@ -42,7 +43,7 @@ skills/                    Reusable engineering and security skills
 map/                       System nouns, processes and change-impact routes
 ```
 
-The repository is documentation-first. A planned path or design contract is not evidence that executable code exists.
+The Rust workspace currently contains only a help/version CLI skeleton and an empty Core foundation. Planned product behavior is not evidence that it exists.
 
 ## Engineering principles
 
@@ -59,7 +60,7 @@ The repository is documentation-first. A planned path or design contract is not 
 
 ## Status
 
-**Current state: documentation and architecture baseline.** No executable core or CLI implementation is claimed by this repository baseline. The v1 phases define the sequence and acceptance evidence required before a release claim can be made.
+**Current state: Phase 01 implementation candidate.** The two-package Rust workspace, Core skeleton, and help-only CLI are present. No vault lifecycle, cryptographic runtime, file format, persistence, or secret operations are implemented. GitHub Actions runs the Rust build/test/lint matrix, dependency policy checks, secret scanning, and Rust SAST. The OS runner matrix is compatibility smoke evidence, not a product platform-support declaration.
 
 ## Contributing
 
