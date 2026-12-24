@@ -1,4 +1,4 @@
-#![forbid(unsafe_code)]
+//! Nullwarden CLI entry point.\n\n#![forbid(unsafe_code)]
 
 use std::env;
 use std::ffi::OsStr;
@@ -6,7 +6,7 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 
 const HELP: &str = concat!(
-    "Nullwarden — local-only secrets manager\n",
+    " — local-only secrets manager\n",
     "\n",
     "Usage: nullwarden [--help | --version]\n",
     "\n",
