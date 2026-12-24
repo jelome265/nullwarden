@@ -7,6 +7,10 @@ repository.workspace = true
 description = "Local-only command-line interface for Nullwarden"
 publish = false
 
+[[bin]]
+name = "nullwarden"
+path = "src/main.rs"
+
 [dependencies]
 nullwarden-core = { path = "../../crates/nullwarden-core" }
 
