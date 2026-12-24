@@ -38,6 +38,7 @@ A source governs only its own subject. External specifications do not decide pro
 | Supply chain | engineering/dependency-and-supply-chain.md | Dependencies, CI and artifacts |
 | Documentation authority | governance/documentation-authority.md | Document ownership/change rules |
 | Reference integrity | governance/icm-reference-integrity.md | Link, routing and claim integrity |
+| ICM enforcement | ../workspaces/nullwarden-engineering/ENFORCEMENT.md | Executable state transitions, evidence binding and GitHub integration gates |
 | ADR index | adr/README.md | Decision records and status |
 | External references | standards/external-references.md | Dated standards and research register |
 

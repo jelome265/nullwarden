@@ -1,6 +1,6 @@
 # Engineering stage index
 
-Follow the current stage context and consume the exact preceding handoff. Do not bulk-load all stages for an ordinary task.
+Follow the current stage context and consume the exact preceding handoff. Do not bulk-load all stages for an ordinary task. Every run must be initialized and transitioned through `scripts/ci/icm_run.py`; see `../ENFORCEMENT.md`.
 
 | Stage | Context | Purpose | Output |
 |---|---|---|---|

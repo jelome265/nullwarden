@@ -10,7 +10,8 @@ V1 is limited to Nullwarden Core and Nullwarden CLI on the local machine. A chan
 
 ## 3. Change workflow
 
-Use the nine ICM stages:
+Use the nine ICM stages and the executable state machine described in [ENFORCEMENT.md](workspaces/nullwarden-engineering/ENFORCEMENT.md): initialize a run with `scripts/ci/icm_run.py init`, complete each stage with `scripts/ci/icm_run.py complete`, and validate the final manifest before delivery. Do not hand-edit state or skip a transition.
+
 01 Select → 02 Research → 03 Investigate → 04 Plan → 05 Implement → 06 Audit → 07 Remediate → 08 Verify → 09 Deliver.
 
 The research stage always records whether external evidence is required. Any implementation-changing run receives an independent semantic audit. Remediation is an explicit decision stage. If remediation changes implementation, re-audit before verification. CI does not replace human review or semantic audit.

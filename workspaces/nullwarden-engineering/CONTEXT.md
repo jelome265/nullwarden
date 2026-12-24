@@ -12,12 +12,13 @@
 | Current phase plan | ../../v1/[phase]/PLAN.md | Active phase | Bounded deliverable |
 | Security register | ../../docs/security/security-control-register.md | Applicable controls | Control identity |
 | Context-loading rules | shared/context-loading.md | Full file | Loading discipline |
+| ICM enforcement | ENFORCEMENT.md | Full file | State transitions, evidence contract and GitHub integration gates |
 
 ## Pipeline
 
 01-select → 02-research → 03-investigate → 04-plan → 05-implement → 06-audit → 07-remediate → 08-verify → 09-deliver
 
-A stage does one job and emits a named artifact. The next stage consumes that exact path. Do not infer a replacement when an input is missing.
+A stage does one job and emits a named artifact. The next stage consumes that exact path. Do not infer a replacement when an input is missing. Initialize and complete every stage through scripts/ci/icm_run.py; the manifest is the machine-validated transition ledger.
 
 ## Security applicability
 

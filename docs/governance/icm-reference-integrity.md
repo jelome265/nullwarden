@@ -40,6 +40,8 @@ When code and documentation disagree:
 
 The checker is mechanical. It does not decide whether a resolved link is semantically correct, whether a router loads sufficient context, or whether an implementation claim is true. The engineering-review skill and Stage 06 must perform semantic review.
 
+Stage transition and evidence integrity are enforced separately by `scripts/ci/icm_run.py` and `.github/workflows/icm-integration.yml`. Every bounded engineering run must have a manifest under `workspaces/nullwarden-engineering/runs/`; the CLI validates ordered transitions and immutable report digests, while PR CI checks exact candidate revisions. See [ICM enforcement](../../workspaces/nullwarden-engineering/ENFORCEMENT.md).
+
 ## 6. Repair rules
 
 When a required path is missing, stop the authority chain at that point. Identify the nearest authoritative source and either repair the path or create an explicitly labelled new contract. Do not fabricate historical recovery. Generated indexes must be refreshed after file moves.
