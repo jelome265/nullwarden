@@ -1,13 +1,13 @@
 # Phase 01 — Rust workspace and delivery foundation
 
-**Status:** Planned  
+**Status:** ACTIVE  
 **Goal:** Establish a small, reproducible Rust workspace and trustworthy CI without implementing product behavior prematurely.
 
 ## Preconditions
 
-- Phase 00 documentation and ICM are verified.
-- Current stable Rust release, target operating systems, dependency policy and MSRV are investigated.
-- ADR-0002 and docs/engineering/rust-engineering-standard.md are accepted.
+- Phase 00 has an owner-authorized transition to Phase 01. Its independent semantic audit and fresh-agent cold-start exceptions remain open and are not treated as passed.
+- Current stable Rust release, edition/resolver, target operating systems, dependency policy and MSRV are investigated in this phase before pinning.
+- ADR-0002 and docs/engineering/rust-engineering-standard.md are the applicable architecture/engineering authorities; confirm their current acceptance status before implementation.
 
 ## Scope
 
@@ -25,7 +25,7 @@ No business feature implementation beyond compile/test smoke paths.
 
 ## Work breakdown
 
-1. Validate stable toolchain, edition, resolver and MSRV against all supported target triples.
+1. Validate stable toolchain, edition, resolver and MSRV against the supported target triples. Record the target support decision rather than guessing.
 2. Create the two-package workspace. Core must not depend on CLI or terminal/process crates.
 3. Define library and binary package metadata, license files and package exclusions.
 4. Configure strict compiler and Clippy policy; verify every lint exists on pinned stable.
