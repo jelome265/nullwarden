@@ -1,7 +1,7 @@
 # Nullwarden V1 delivery plan
 
 **Release boundary:** local encrypted secrets workflow delivered by Nullwarden Core and Nullwarden CLI.  
-**Delivery status:** Phase 00 is CLOSED BY OWNER-AUTHORIZED TRANSITION WITH VERIFICATION EXCEPTIONS; Phase 01 is ACTIVE. No product implementation or release is claimed.
+**Delivery status:** Phase 00 is CLOSED BY OWNER-AUTHORIZED TRANSITION WITH VERIFICATION EXCEPTIONS; Phase 01 is ACTIVE. No vault product behavior or release is claimed.
 
 ## 1. Delivery strategy
 
@@ -52,7 +52,7 @@ Each phase contains PLAN.md, CONTEXT.md, references and output folders. Plans go
 | Phase | Status | Evidence |
 |---|---|---|
 | 00 Governance/docs | CLOSED — OWNER-AUTHORIZED TRANSITION; VERIFICATION EXCEPTIONS OPEN | Documentation baseline and clean-runner checker evidence recorded; independent semantic audit and fresh-agent cold-start remain outstanding. See owner disposition. |
-| 01 Rust foundation | ACTIVE | Authorized to begin bounded implementation work through ICM. No workspace implementation or verification is yet claimed. |
+| 01 Rust foundation | ACTIVE | A two-package Cargo workspace, Core skeleton, help/version CLI smoke tests, and CI/security workflow candidates are present on phase/01-rust-workspace-foundation. PR CI, scanner results, and ICM audit/remediation/verification evidence remain pending. |
 | 02–08 | PLANNED | No product implementation/verification evidence yet. |
 
 Phase 00's exceptions remain visible and must be resolved or explicitly dispositioned before a V1 release. Phase 01 status does not imply Phase 00's verification criteria passed.

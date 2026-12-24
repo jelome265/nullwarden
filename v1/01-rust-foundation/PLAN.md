@@ -25,7 +25,7 @@ No business feature implementation beyond compile/test smoke paths.
 
 ## Work breakdown
 
-1. Validate stable toolchain, edition, resolver and MSRV against the supported target triples. Record the target support decision rather than guessing.
+1. Pin the latest published stable Rust release, use Rust 2024 and Cargo resolver 3, and declare MSRV only after dependency and target compatibility is validated. Phase 01's OS runner matrix is compile/test compatibility evidence only, not a declaration of supported product platforms.
 2. Create the two-package workspace. Core must not depend on CLI or terminal/process crates.
 3. Define library and binary package metadata, license files and package exclusions.
 4. Configure strict compiler and Clippy policy; verify every lint exists on pinned stable.

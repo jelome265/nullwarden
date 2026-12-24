@@ -4,8 +4,8 @@
 
 - Rust is the implementation language for Core and CLI.
 - Use the current stable Rust toolchain selected during Phase 01; pin it in the repository and update through a reviewed change.
-- Use Cargo workspace resolver 3 and Rust 2024 edition unless the Phase 01 compatibility check documents a reason not to.
-- Declare MSRV only after dependency and target selection is validated.
+- Phase 01 pins Rust 1.100.1 in rust-toolchain.toml, using Rust 2024 and Cargo resolver 3.
+- Do not declare an MSRV until dependency and target-platform constraints are validated; the pinned workspace toolchain is not an MSRV claim.
 - Keep Core and CLI as the only v1 workspace packages.
 - Do not introduce unsafe Rust. Any later exception requires a written safety case, isolated module, justification, and independent review; the default policy is forbid unsafe code.
 
@@ -40,15 +40,15 @@
 
 ## 5. Lints and CI quality
 
-The workspace should enforce strict Rust compiler and Clippy warnings. The initial policy must deny at least:
+The workspace should enforce strict Rust compiler and Clippy warnings. The initial policy denies at least:
 - unwrap_used and expect_used;
-- panic, todo, unimplemented, and unreachable macros;
+- unwrap_in_result and expect_fun_call;
+- panic, todo, unimplemented, unreachable, and debug macros;
 - unsafe code;
 - missing public API documentation where appropriate;
-- ignored must-use results;
-- suspicious conversions and needless complexity.
+- ignored must-use results.
 
-Clippy configuration must be checked against the pinned toolchain so that deny rules are valid. CI must not bypass checks with global allow attributes, blanket warning suppression, or continue-on-error.
+Clippy configuration must be checked against the pinned toolchain so that every deny rule exists. CI must not bypass checks with global allow attributes, blanket warning suppression, or continue-on-error.
 
 ## 6. Formatting and documentation
 

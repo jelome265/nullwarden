@@ -1,17 +1,20 @@
 name: ICM candidate CI
 
-# This workflow intentionally runs PR-controlled tests/build commands. It is
-# untrusted, has no secrets/write permissions, and is not an integration gate.
+# This workflow runs candidate-controlled code only with read-only permissions
+# and no secrets. It is a development/test workflow, not the trusted ICM gate.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     types: [opened, edited, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: icm-candidate-${{ github.event.pull_request.number }}
+  group: icm-candidate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -20,38 +23,62 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Check out PR candidate
+      - name: Check out exact candidate revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Run candidate governance tests (untrusted)
         run: python3 -m unittest discover -s scripts/ci/tests -v
       - name: Validate candidate documentation/ICM structure (untrusted)
         run: python3 scripts/ci/check-icm-workspace --inventory
-      - name: Run Rust gates when product code changes
-        shell: bash
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+  rust:
+    name: Rust workspace / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Check out exact candidate revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record pinned toolchain
         run: |
-          set -euo pipefail
-          changed="$(git diff --name-only "$PR_BASE_SHA...$PR_HEAD_SHA")"
-          if ! grep -Eq '(^Cargo\.toml$|^apps/|^crates/|\.rs$)' <<<"$changed"; then
-            echo "No Rust product files changed; Rust workspace gates are not applicable."
-            exit 0
-          fi
-          if [ ! -f Cargo.toml ]; then
-            echo "Rust implementation changed without a workspace Cargo.toml." >&2
-            exit 1
-          fi
-          if [ ! -f rust-toolchain.toml ] && [ ! -f rust-toolchain ]; then
-            echo "Rust workspace must pin its toolchain." >&2
-            exit 1
-          fi
+          rustc --version --verbose
+          cargo --version
           rustup show active-toolchain
-          cargo fmt --all -- --check
-          cargo check --workspace --all-targets
-          cargo test --workspace --all-targets
-          cargo clippy --workspace --all-targets -- -D warnings
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check Core independently
+        run: cargo check --locked -p nullwarden-core --all-targets
+      - name: Check CLI independently
+        run: cargo check --locked -p nullwarden-cli --all-targets
+      - name: Run workspace tests
+        run: cargo test --locked --workspace --all-targets
+      - name: Run strict Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+  dependency-policy:
+    name: Dependency and license policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out exact candidate revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned cargo-deny
+        run: cargo install cargo-deny --version 0.22.3 --locked
+      - name: Check advisories, licenses, duplicate versions, and sources
+        run: cargo deny check
+      - name: Install pinned cargo-audit
+        run: cargo install cargo-audit --version 0.24.0 --locked
+      - name: Audit Cargo.lock
+        run: cargo audit --locked
