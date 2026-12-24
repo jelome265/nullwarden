@@ -34,9 +34,7 @@ fn run() -> io::Result<()> {
 
     match arguments.next() {
         None => write_help(),
-        Some(argument)
-            if argument == OsStr::new("--help") || argument == OsStr::new("-h") =>
-        {
+        Some(argument) if argument == OsStr::new("--help") || argument == OsStr::new("-h") => {
             reject_extra_arguments(&mut arguments)?;
             write_help()
         }
