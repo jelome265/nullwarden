@@ -67,5 +67,7 @@ fn reject_extra_arguments(
 }
 
 fn write_help() -> io::Result<()> {
-    io::stdout().lock().write_all(HELP.as_bytes())
+    let mut output = io::stdout().lock();
+    write!(output, "{}", nullwarden_core::PRODUCT_NAME)?;
+    output.write_all(HELP.as_bytes())
 }
